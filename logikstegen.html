@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff1ff">
+<title>Logikstegen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Logikstegen: kluriga frågor där svaret alltid finns i frågan.
+   Frågorna skapas av logikstegen-fragor.js. Nio nivåer: 90 % (lätt) till 10 % (svår). */
+:root{
+  --bg:#dff1ff; --ink:#12324a; --muted:#46647c; --card:#ffffff; --edge:#2b5d82; --line:#b3d4ec;
+  --go:#22a152; --accent:#ff7a3d; --gold:#ffc21a; --red:#d8452b; --shadow:rgba(18,50,74,.22);
+  --ok:#d9f5df; --bad:#ffd9cf;
+  --font:'Fredoka','Nunito','Trebuchet MS',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:18px; line-height:1.35;
+  padding-block:14px 28px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  touch-action:manipulation;
+}
+button{font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--accent); outline-offset:2px}
+[hidden]{display:none !important}
+.wrap{max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:14px}
+header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px}
+h1{font-size:2rem; font-weight:700; margin:0}
+h1 a{color:inherit; text-decoration:none}
+h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
+.tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.small-btn{min-height:44px; padding:6px 14px; border-radius:12px; border:3px solid var(--edge); background:var(--card); font-size:1rem; font-weight:600; box-shadow:0 3px 0 var(--shadow)}
+.small-btn[aria-pressed="false"]{opacity:.6}
+.small-btn:active,.big:active,.alt:active,.niva:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow)}
+.card{background:var(--card); border:4px solid var(--edge); border-radius:22px; padding:16px 18px; box-shadow:0 5px 0 var(--shadow)}
+.card h2{margin:0 0 6px; font-size:1.5rem}
+.card p{margin:4px 0 10px}
+.big{min-height:56px; padding:8px 22px; border-radius:16px; border:3px solid #0d5a2e; background:var(--go); color:#fff; font-size:1.25rem; font-weight:700; box-shadow:0 4px 0 var(--shadow)}
+.rekord{font-weight:600; color:var(--muted)}
+
+/* startsidan */
+.start{display:grid; gap:14px}
+.stege-kort{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.stege-kort .ikon{font-size:3.4rem; line-height:1}
+.stege-kort .txt{flex:1 1 240px}
+.nivaer{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px; margin-top:6px}
+.niva{display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 6px; border-radius:16px; border:3px solid var(--edge); background:var(--card); box-shadow:0 3px 0 var(--shadow); min-height:86px}
+.niva b{font-size:1.5rem}
+.niva span{font-size:.85rem; color:var(--muted)}
+.niva i{font-style:normal; font-size:.9rem; font-weight:600; color:var(--go)}
+.niva[data-svar="1"]{background:#fff4e8}
+.niva[data-svar="2"]{background:#ffe6df}
+.forklaring{font-size:.95rem; color:var(--muted); margin:0}
+
+/* spelet */
+.topp{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-weight:600}
+.topp .sp{flex:1}
+.hjartan{font-size:1.4rem; letter-spacing:2px}
+.stegrad{display:grid; grid-template-columns:repeat(9,1fr); gap:5px}
+.steg{text-align:center; padding:5px 0; border-radius:10px; border:2.5px solid var(--line); background:#f3f9ff; font-weight:600; font-size:.9rem; color:var(--muted)}
+.steg.klar{background:var(--ok); border-color:var(--go); color:#0d5a2e}
+.steg.nu{background:var(--gold); border-color:#b88400; color:var(--ink); transform:scale(1.08)}
+.timer{position:relative; height:22px; border-radius:999px; border:3px solid var(--edge); background:#fff; overflow:hidden}
+.timer i{position:absolute; inset:0 auto 0 0; width:100%; background:var(--go); transition:background .3s}
+.timer i.gul{background:var(--gold)} .timer i.rod{background:var(--red)}
+.timer b{position:absolute; inset:0; display:grid; place-items:center; font-size:.9rem}
+.fraga .etikett{display:inline-block; padding:2px 10px; border-radius:999px; background:#eef6ff; border:2px solid var(--line); font-size:.9rem; font-weight:600; color:var(--muted); margin-bottom:8px}
+.fraga .q{font-size:1.3rem; font-weight:500; white-space:pre-line}
+.fraga .bild{margin:12px 0 4px; padding:10px 12px; border-radius:14px; background:#f3f9ff; border:2px dashed var(--line); font-size:1.7rem; font-weight:600; white-space:pre-line; text-align:center; letter-spacing:1px; line-height:1.5}
+.alts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+.alt{min-height:60px; padding:8px 12px; border-radius:16px; border:3px solid var(--edge); background:var(--card); font-size:1.25rem; font-weight:600; box-shadow:0 3px 0 var(--shadow); display:flex; align-items:center; gap:10px; text-align:left}
+.alt kbd{flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:#eef6ff; border:2px solid var(--line); font:inherit; font-size:.9rem; color:var(--muted)}
+.alt.ratt{background:var(--ok); border-color:var(--go)}
+.alt.fel{background:var(--bad); border-color:var(--red)}
+.alt:disabled{cursor:default; transform:none}
+.alt:disabled:not(.ratt):not(.fel){opacity:.55}
+.svar{margin-top:14px; padding:12px 14px; border-radius:16px; border:3px solid var(--go); background:var(--ok)}
+.svar.fel{border-color:var(--red); background:var(--bad)}
+.svar h3{margin:0 0 4px; font-size:1.3rem}
+.svar p{margin:0 0 10px}
+.svar .rad{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+
+/* slutrutan */
+.over{position:fixed; inset:0; display:grid; place-items:center; padding:14px; background:rgba(18,50,74,.6); z-index:50}
+.over .card{max-width:400px; width:100%; text-align:center}
+.over h2{font-size:1.9rem}
+.over .stor{font-size:3.4rem; line-height:1.1}
+.over .rad{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:8px}
+.konfetti{position:fixed; top:-20px; font-size:1.6rem; pointer-events:none; z-index:60; animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes skaka{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.skaka{animation:skaka .25s 2}
+
+@media (max-width:600px){
+  body{font-size:17px}
+  h1{font-size:1.7rem}
+  .lang{display:none}
+  .alts{grid-template-columns:1fr}
+  .alt{min-height:52px; font-size:1.15rem}
+  .fraga .q{font-size:1.15rem}
+  .fraga .bild{font-size:1.4rem}
+  .steg{font-size:.72rem; padding:4px 0}
+  .card{padding:14px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  .konfetti,.skaka{animation:none}
+  .steg.nu{transform:none}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spelhörnan">
+<script src="pwa.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><a href="index.html" aria-label="Till Spelhörnan">Logikstegen</a> <small>Kluriga frågor där svaret finns i frågan</small></h1>
+    <div class="tools">
+      <span id="spelarplats"></span>
+      <button class="small-btn" id="las" type="button" aria-label="Läs upp">🔊<span class="lang"> Läs upp</span></button>
+      <button class="small-btn" id="snd" type="button" aria-pressed="true">Ljud på</button>
+    </div>
+  </header>
+
+  <!-- Startsidan -->
+  <section class="start" id="start">
+    <div class="card stege-kort">
+      <div class="ikon" aria-hidden="true">🪜</div>
+      <div class="txt">
+        <h2>Klättra hela stegen</h2>
+        <p>Nio steg, en fråga på varje. Första frågan klarar 90 % av alla, den sista bara 10 %. Du har 30 sekunder per fråga och tre hjärtan. Klarar du 10 %-frågan har du vunnit!</p>
+        <p class="rekord" id="stegrekord"></p>
+      </div>
+      <button class="big" id="klattra" type="button">Börja klättra</button>
+    </div>
+    <div class="card">
+      <h2>Spela en nivå</h2>
+      <p>Tio frågor på samma nivå. Procenten visar ungefär hur många som klarar frågorna.</p>
+      <div class="nivaer" id="nivaer"></div>
+    </div>
+    <p class="forklaring">Alla frågor är logiska. Du behöver inte kunna några fakta: allt du behöver veta står i frågan. Läs noga, det finns ofta en fälla!</p>
+  </section>
+
+  <!-- Spelet -->
+  <section id="spel" hidden>
+    <div class="topp">
+      <span id="lage"></span>
+      <span class="hjartan" id="hjartan" aria-label="Hjärtan"></span>
+      <span class="sp"></span>
+      <span id="poang"></span>
+      <button class="small-btn" id="avsluta" type="button">Avsluta</button>
+    </div>
+    <div class="stegrad" id="stegrad" aria-hidden="true" style="margin-top:10px"></div>
+    <div class="timer" style="margin-top:12px" role="timer" aria-label="Tid kvar"><i id="tidbar"></i><b id="tidtext">30</b></div>
+    <div class="card fraga" id="fragekort" style="margin-top:12px">
+      <span class="etikett" id="etikett"></span>
+      <div class="q" id="q"></div>
+      <div class="bild" id="bild" hidden></div>
+      <div class="alts" id="alts"></div>
+      <div class="svar" id="svar" hidden aria-live="polite">
+        <h3 id="svarrubrik"></h3>
+        <p id="svartext"></p>
+        <div class="rad"><button class="big" id="nasta" type="button">Nästa fråga</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="over" id="over" hidden>
+  <div class="card" role="dialog" aria-labelledby="overrubrik">
+    <div class="stor" id="overikon"></div>
+    <h2 id="overrubrik"></h2>
+    <p id="overtext"></p>
+    <div class="rad">
+      <button class="big" id="igen" type="button">Spela igen</button>
+      <button class="small-btn" id="meny" type="button">Välj nivå</button>
+    </div>
+  </div>
+</div>
+
+<script src="logikstegen-fragor.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const NIVAER=LOGIK.NIVAER, TID=30, LIV=3, FRAGOR_PER_NIVA=10;
+const KEY='logikstegen-v1';
+let saved={stege:0,niva:{}};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object')saved=Object.assign(saved,d);}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+
+let sound=true, ac=null;
+function tone(f,d,type,v){
+  if(!sound)return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.07;
+    o.connect(g);g.connect(ac.destination);o.start();
+    g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+(d||.12));o.stop(ac.currentTime+(d||.12));
+  }catch(e){}
+}
+function speak(t,force){
+  if(!(sound||force)||!('speechSynthesis' in window)||!t)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=.9;speechSynthesis.speak(u);}catch(e){}
+}
+
+/* ---------- startsidan ---------- */
+function ritaStart(){
+  $('stegrekord').textContent=saved.stege>=9?'🏆 Du har klättrat hela stegen!':saved.stege>0?'Ditt bästa: '+saved.stege+' av 9 steg':'';
+  const g=$('nivaer');g.innerHTML='';
+  NIVAER.forEach((p,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='niva';
+    b.dataset.svar=i<3?0:i<6?1:2;
+    const best=saved.niva[p];
+    b.innerHTML='<b>'+p+' %</b><span>klarar den</span><i>'+(best!=null?(best>=FRAGOR_PER_NIVA?'⭐ ':'')+best+' av '+FRAGOR_PER_NIVA:'&nbsp;')+'</i>';
+    b.setAttribute('aria-label','Nivå '+p+' procent'+(best!=null?', bästa '+best+' av '+FRAGOR_PER_NIVA:''));
+    b.onclick=()=>starta('niva',p);
+    g.appendChild(b);
+  });
+}
+
+/* ---------- spelet ---------- */
+let S=null; // {lage, niva, steg, liv, ratt, nr, fraga, svarat, t0, tidAnvand, typer:{}, sedda:Set}
+let timerId=0, tickad=0;
+function starta(lage,niva){
+  S={lage,niva:lage==='stege'?NIVAER[0]:niva,steg:0,liv:LIV,ratt:0,nr:0,svarat:false,tidAnvand:0,typer:{},sedda:new Set()};
+  $('start').hidden=true;$('spel').hidden=false;$('over').hidden=true;
+  $('stegrad').hidden=lage!=='stege';$('hjartan').hidden=lage!=='stege';
+  ritaStegrad();
+  nyFraga();
+  window.scrollTo(0,0);
+}
+function ritaStegrad(){
+  const r=$('stegrad');r.innerHTML='';
+  NIVAER.forEach((p,i)=>{const d=document.createElement('div');d.className='steg'+(i<S.steg?' klar':i===S.steg?' nu':'');d.textContent=p+' %';r.appendChild(d);});
+  $('hjartan').textContent='❤️'.repeat(S.liv)+'🤍'.repeat(LIV-S.liv);
+  if(S.lage==='stege'){$('lage').textContent='Steg '+Math.min(S.steg+1,9)+' av 9';$('poang').textContent='';}
+  else{$('lage').textContent='Nivå '+S.niva+' % · fråga '+Math.min(S.nr+1,FRAGOR_PER_NIVA)+' av '+FRAGOR_PER_NIVA;$('poang').textContent='Rätt: '+S.ratt;}
+}
+function nyFraga(){
+  if(S.lage==='stege')S.niva=NIVAER[S.steg];
+  const t=S.typer[S.niva]||(S.typer[S.niva]=[]);
+  let f;
+  for(let i=0;i<12;i++){f=LOGIK.fraga(S.niva,t.slice(-4));if(!S.sedda.has(f.q+f.bild))break;}
+  S.sedda.add(f.q+f.bild);t.push(f.typ);
+  S.fraga=f;S.svarat=false;
+  ritaStegrad();
+  $('etikett').textContent=S.niva+' % klarar den här';
+  $('q').textContent=f.q;
+  $('bild').hidden=!f.bild;$('bild').textContent=f.bild;
+  const a=$('alts');a.innerHTML='';
+  f.alt.forEach((x,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='alt';
+    b.innerHTML='<kbd>'+(i+1)+'</kbd><span></span>';b.querySelector('span').textContent=x;
+    b.onclick=()=>svara(x);a.appendChild(b);
+  });
+  $('svar').hidden=true;
+  startaTimer();
+}
+function startaTimer(){
+  cancelAnimationFrame(timerId);
+  S.t0=performance.now();tickad=0;
+  const bar=$('tidbar'),txt=$('tidtext');
+  const steg=()=>{
+    if(!S||S.svarat)return;
+    const kvar=Math.max(0,TID-(performance.now()-S.t0)/1000);
+    bar.style.width=(kvar/TID*100)+'%';
+    bar.className=kvar<=5?'rod':kvar<=10?'gul':'';
+    const sek=Math.ceil(kvar);txt.textContent=sek;
+    if(sek<=5&&sek>0&&sek!==tickad){tickad=sek;tone(880,.06,'square',.03);}
+    if(kvar<=0){svara(null);return;}
+    timerId=requestAnimationFrame(steg);
+  };
+  timerId=requestAnimationFrame(steg);
+}
+function svara(x){
+  if(!S||S.svarat)return;
+  S.svarat=true;cancelAnimationFrame(timerId);
+  S.tidAnvand+=Math.min(TID*1000,performance.now()-S.t0);
+  const f=S.fraga, ratt=x===f.svar;
+  document.querySelectorAll('.alt').forEach(b=>{
+    const v=b.querySelector('span').textContent;b.disabled=true;
+    if(v===f.svar)b.classList.add('ratt');else if(v===x)b.classList.add('fel');
+  });
+  const s=$('svar');s.hidden=false;s.className='svar'+(ratt?'':' fel');
+  $('svarrubrik').textContent=ratt?pick(['Rätt! 🎉','Snyggt! ✅','Klurigt löst! 🧠','Helt rätt! ⭐']):x===null?'⏰ Tiden tog slut':'❌ Inte riktigt';
+  $('svartext').textContent=(ratt?'':'Rätt svar: '+f.svar+'. ')+f.forkl;
+  if(ratt){S.ratt++;tone(660,.1);setTimeout(()=>tone(990,.16),90);}
+  else{tone(200,.3,'sawtooth',.05);$('fragekort').classList.remove('skaka');void $('fragekort').offsetWidth;$('fragekort').classList.add('skaka');}
+  let slut=false;
+  if(S.lage==='stege'){
+    if(ratt){S.steg++;if(S.steg>=9)slut=true;}
+    else{S.liv--;if(S.liv<=0)slut=true;}
+  }else{S.nr++;if(S.nr>=FRAGOR_PER_NIVA)slut=true;}
+  ritaStegrad();
+  if(S.lage==='niva')$('lage').textContent='Nivå '+S.niva+' % · fråga '+S.nr+' av '+FRAGOR_PER_NIVA;
+  $('nasta').textContent=slut?'Se resultat':(S.lage==='stege'&&ratt?'Klättra vidare ⬆️':'Nästa fråga');
+  $('nasta').onclick=slut?slutfor:nyFraga;
+  speak(($('svarrubrik').textContent.replace(/[^\p{L}\p{N} !.,]/gu,''))+'. '+$('svartext').textContent);
+  setTimeout(()=>{$('nasta').focus({preventScroll:true});s.scrollIntoView({block:'nearest',behavior:'smooth'});},50);
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function slutfor(){
+  const o=$('over');o.hidden=false;
+  if(S.lage==='stege'){
+    const n=S.steg, vann=n>=9;
+    if(n>saved.stege){saved.stege=n;persist();}
+    $('overikon').textContent=vann?'🏆':n>=6?'🥈':n>=3?'🪜':'💪';
+    $('overrubrik').textContent=vann?'Du klarade hela stegen!':'Du kom '+n+' av 9 steg';
+    $('overtext').textContent=vann?'Du klarade frågan som bara 10 % klarar. Snyggt tänkt!':n>0?'Du klarade frågan som '+NIVAER[n-1]+' % klarar. Försök igen och klättra högre!':'Alla frågor är nya varje gång. Försök igen!';
+    if(window.Spelhornan&&n>0)Spelhornan.rapportera('logikstegen','stegen',{poang:n,max:9,tid:Math.round(S.tidAnvand),namn:'Hela stegen'});
+    if(vann)konfetti();
+    tone(vann?1046:520,.3);
+  }else{
+    const r=S.ratt;
+    if(saved.niva[S.niva]==null||r>saved.niva[S.niva]){saved.niva[S.niva]=r;persist();}
+    $('overikon').textContent=r>=10?'⭐⭐⭐':r>=8?'⭐⭐':r>=5?'⭐':'🧠';
+    $('overrubrik').textContent=r+' rätt av '+FRAGOR_PER_NIVA;
+    $('overtext').textContent='Nivå '+S.niva+' %. '+(r>=10?'Alla rätt, perfekt!':r>=8?'Riktigt bra!':r>=5?'Bra kämpat! Läs förklaringarna, så går det ännu bättre nästa gång.':'Läs frågorna noga, det finns ofta en fälla. Försök igen!');
+    if(window.Spelhornan&&r>0)Spelhornan.rapportera('logikstegen','niva-'+S.niva,{poang:r,max:FRAGOR_PER_NIVA,tid:Math.round(S.tidAnvand),namn:'Nivå '+S.niva+' %'});
+    if(r>=10)konfetti();
+  }
+  speak($('overrubrik').textContent+'. '+$('overtext').textContent);
+  $('igen').onclick=()=>starta(S.lage,S.niva);
+  setTimeout(()=>$('igen').focus(),50);
+}
+function tillMeny(){
+  if(S)S.svarat=true;cancelAnimationFrame(timerId);S=null;
+  $('over').hidden=true;$('spel').hidden=true;$('start').hidden=false;
+  if('speechSynthesis' in window)speechSynthesis.cancel();
+  ritaStart();window.scrollTo(0,0);
+}
+function konfetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const e=['🎉','⭐','🧠','🎊','✨','🏆'];
+  for(let i=0;i<40;i++){const d=document.createElement('div');d.className='konfetti';d.textContent=pick(e);d.style.left=Math.random()*100+'vw';d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),5500);}
+}
+
+$('klattra').onclick=()=>starta('stege');
+$('meny').onclick=tillMeny;
+$('avsluta').onclick=tillMeny;
+$('snd').onclick=function(){sound=!sound;this.setAttribute('aria-pressed',String(sound));this.textContent=sound?'Ljud på':'Ljud av';if(!sound&&'speechSynthesis' in window)speechSynthesis.cancel();};
+$('las').onclick=()=>{
+  if(S&&S.fraga&&!$('spel').hidden){const f=S.fraga;speak(f.q+'. Svarsalternativ: '+f.alt.join(', ')+'.',true);}
+  else speak('Logikstegen. Svara på kluriga frågor. Allt du behöver veta står i frågan. Du har 30 sekunder på dig.',true);
+};
+if(!('speechSynthesis' in window))$('las').hidden=true;
+document.addEventListener('keydown',e=>{
+  if(!S||$('spel').hidden||!$('over').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!S.svarat&&/^[1-4]$/.test(e.key)){const b=document.querySelectorAll('.alt')[+e.key-1];if(b){e.preventDefault();b.click();}}
+});
+ritaStart();
+</script>
+<script src="spelhornan.js"></script>
+<script>if(window.Spelhornan)Spelhornan.knapp(document.getElementById('spelarplats'));</script>
+</body>
+</html>
