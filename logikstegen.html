@@ -72,6 +72,8 @@ h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
 .fraga .etikett{display:inline-block; padding:2px 10px; border-radius:999px; background:#eef6ff; border:2px solid var(--line); font-size:.9rem; font-weight:600; color:var(--muted); margin-bottom:8px}
 .fraga .q{font-size:1.3rem; font-weight:500; white-space:pre-line}
 .fraga .bild{margin:12px 0 4px; padding:10px 12px; border-radius:14px; background:#f3f9ff; border:2px dashed var(--line); font-size:1.7rem; font-weight:600; white-space:pre-line; text-align:center; letter-spacing:1px; line-height:1.5}
+.fraga .bild.enrad{white-space:nowrap; overflow-x:auto; letter-spacing:0; font-size:clamp(1rem,5.2vw,1.7rem)}
+.fraga .bild.mono{font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace; white-space:pre; letter-spacing:0}
 .alts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
 .alt{min-height:60px; padding:8px 12px; border-radius:16px; border:3px solid var(--edge); background:var(--card); font-size:1.25rem; font-weight:600; box-shadow:0 3px 0 var(--shadow); display:flex; align-items:center; gap:10px; text-align:left}
 .alt kbd{flex:none; width:28px; height:28px; display:grid; place-items:center; border-radius:8px; background:#eef6ff; border:2px solid var(--line); font:inherit; font-size:.9rem; color:var(--muted)}
@@ -257,7 +259,7 @@ function nyFraga(){
   ritaStegrad();
   $('etikett').textContent=S.niva+' % klarar den här';
   $('q').textContent=f.q;
-  $('bild').hidden=!f.bild;$('bild').textContent=f.bild;
+  $('bild').hidden=!f.bild;$('bild').textContent=f.bild;$('bild').classList.toggle('mono',!!f.mono);$('bild').classList.toggle('enrad',!!f.enrad);
   const a=$('alts');a.innerHTML='';
   f.alt.forEach((x,i)=>{
     const b=document.createElement('button');b.type='button';b.className='alt';
