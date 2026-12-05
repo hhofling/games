@@ -555,6 +555,252 @@
     return null;
   }
 
+  /* ---------------- figurer, pilar, koder och riktningar ---------------- */
+  var FORM = [['cirkel', 'cirklar', ['🔴', '🟠', '🟡', '🟢', '🔵', '🟣']], ['ruta', 'rutor', ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪']], ['hjärta', 'hjärtan', ['❤️', '🧡', '💛', '💚', '💙', '💜']]];
+  var FARGER = [['röd', 'röda'], ['orange', 'orange'], ['gul', 'gula'], ['grön', 'gröna'], ['blå', 'blå'], ['lila', 'lila']];
+  function fig(f, c) { return FORM[f][2][c]; }
+  function figFel(svar, kand) { var u = []; blanda(kand).forEach(function (x) { if (x !== svar && u.indexOf(x) < 0) u.push(x); }); return u; }
+  function allaFigurer() { var a = []; FORM.forEach(function (f) { a = a.concat(f[2]); }); return a; }
+  var DJURBILD = ['🐶', '🐱', '🐭', '🐰', '🦊', '🐻', '🐼', '🐸', '🐵', '🐔', '🐧', '🐙', '🦉', '🐢'];
+
+  // 3x3-ruta där varje rad och kolumn har en av varje.
+  function matris(niva) {
+    var rp = blanda([0, 1, 2]), cp = blanda([0, 1, 2]), rad = [], r, c;
+    var tva = niva <= 40;
+    var ff = blanda([0, 1, 2]), cc = blanda([0, 1, 2, 3, 4, 5]).slice(0, 3), sym;
+    if (!tva) {
+      var v = ri(0, 2);
+      sym = v === 0 ? [0, 1, 2].map(function (i) { return fig(ff[i], cc[0]); }) : v === 1 ? [0, 1, 2].map(function (i) { return fig(ff[0], cc[i]); }) : blanda(DJURBILD).slice(0, 3);
+    }
+    var cell = function (r, c) {
+      var R2 = rp[r], C2 = cp[c];
+      if (!tva) return sym[(R2 + C2) % 3];
+      return fig(ff[(R2 + 2 * C2) % 3], cc[(R2 + C2) % 3]);
+    };
+    var mr = 2, mc = 2;
+    if (niva <= 20) { mr = ri(0, 2); mc = ri(0, 2); }
+    for (r = 0; r < 3; r++) { var rr = []; for (c = 0; c < 3; c++) rr.push(r === mr && c === mc ? '❓' : cell(r, c)); rad.push(rr.join(' ')); }
+    var svar = cell(mr, mc), fel;
+    if (!tva) fel = figFel(svar, sym.concat([pick(DJURBILD)]));
+    else {
+      var sf = FORM.map(function (f) { return f[2].indexOf(svar); }).filter(function (i) { return i >= 0; })[0];
+      var sform = FORM.findIndex ? FORM.findIndex(function (f) { return f[2].indexOf(svar) >= 0; }) : 0;
+      fel = figFel(svar, [fig(sform, cc[(cc.indexOf(sf) + 1) % 3]), fig(ff[(ff.indexOf(sform) + 1) % 3], sf), fig(ff[(ff.indexOf(sform) + 2) % 3], cc[(cc.indexOf(sf) + 2) % 3]), fig(sform, cc[(cc.indexOf(sf) + 2) % 3])]);
+    }
+    return { q: 'Vad ska stå där frågetecknet är?', bild: rad.join('\n'), svar: svar, fel: fel, forkl: tva ? 'I varje rad och varje kolumn finns varje färg en gång och varje form en gång. Det som saknas är ' + svar + '.' : 'I varje rad och varje kolumn finns alla tre en gång. ' + svar + ' saknas i den raden och kolumnen.' };
+  }
+  var PILAR = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+  var VARV = { 1: 'ett åttondels varv', 2: 'ett kvarts varv', 3: 'tre åttondels varv', 4: 'ett halvt varv' };
+  function pilar(niva) {
+    var s = ri(0, 7), dir = R() < 0.5 ? 1 : -1, steg, forkl;
+    if (niva >= 80) steg = [2, 2, 2, 2];
+    else if (niva >= 50) { var d = pick([1, 3]); steg = [d, d, d, d]; }
+    else if (niva >= 30) steg = R() < 0.5 ? [1, 2, 3, 4] : [2, -1, 2, -1, 2];
+    else steg = [1, 1, 2, 2, 3];
+    var seq = [s];
+    for (var i = 0; i < steg.length - 1; i++) seq.push(seq[i] + dir * steg[i]);
+    var nasta = seq[seq.length - 1] + dir * steg[steg.length - 1];
+    var md = dir > 0 ? 'medurs' : 'moturs', md2 = dir > 0 ? 'moturs' : 'medurs';
+    if (niva >= 50) forkl = 'Pilen vrider sig ' + VARV[steg[0]] + ' ' + md + ' varje gång.';
+    else if (steg[1] === -1) forkl = 'Pilen vrider sig ett kvarts varv ' + md + ' och sen ett åttondels varv tillbaka, om och om igen. Nu är det ett kvarts varv ' + md + '.';
+    else if (steg[0] === 1 && steg[1] === 2) forkl = 'Pilen vrider sig ' + md + ' lite mer varje gång: 1, 2, 3 och sen 4 åttondels varv.';
+    else forkl = 'Pilen vrider sig 1, 1, 2, 2 och sen 3 åttondels varv ' + md + '.';
+    var P = function (k) { return PILAR[((k % 8) + 8) % 8]; };
+    var svar = P(nasta);
+    return { q: 'Hur pekar nästa pil?', bild: seq.map(P).join('  ') + '  ❓', svar: svar, fel: figFel(svar, [P(nasta + dir), P(nasta - dir), P(nasta + 4), P(seq[seq.length - 1] - dir * steg[steg.length - 1])]), forkl: forkl.replace(md2 + md2, md2) };
+  }
+  // En remsa där svarta och blå rutor flyttar sig.
+  function remsa(niva) {
+    var L = niva >= 50 ? 5 : 6;
+    for (var f = 0; f < 50; f++) {
+      var obj;
+      if (niva >= 80) obj = [{ s: '⬛', p: ri(0, L - 1), v: 1 }];
+      else if (niva >= 50) obj = [{ s: '⬛', p: ri(0, L - 1), v: pick([2, -1, -2]) }];
+      else if (niva >= 30) obj = [{ s: '⬛', p: ri(0, L - 1), v: 1 }, { s: '🟦', p: ri(0, L - 1), v: -1 }];
+      else obj = [{ s: '⬛', p: ri(0, L - 1), v: 1 }, { s: '🟦', p: ri(0, L - 1), v: pick([2, -2]) }];
+      var bilder = [], krock = false;
+      for (var t = 0; t <= 4; t++) {
+        var rad = []; for (var i = 0; i < L; i++) rad.push('⬜');
+        var pos = obj.map(function (o) { return (((o.p + o.v * t) % L) + L) % L; });
+        if (pos.length > 1 && pos[0] === pos[1]) krock = true;
+        obj.forEach(function (o, k) { rad[pos[k]] = o.s; });
+        bilder.push(rad.join(''));
+      }
+      if (krock) continue;
+      var svar = bilder[4];
+      var fel = [];
+      var variant = function (dt, flip) {
+        var rad = []; for (var i = 0; i < L; i++) rad.push('⬜');
+        obj.forEach(function (o, k) { var v = flip === k ? -o.v : o.v; var t2 = 4 + (flip === k ? -4 : 0) + dt; rad[(((o.p + v * (flip === k ? 4 : t2)) % L) + L) % L] = o.s; });
+        return rad.join('');
+      };
+      fel = figFel(svar, [bilder[3], variant(1), variant(0, 0), obj.length > 1 ? variant(0, 1) : variant(-2), bilder[2]]);
+      fel = fel.filter(function (x) { return obj.every(function (o) { return x.split(o.s).length === 2; }); });
+      if (fel.length < 3) continue;
+      var besk = obj.map(function (o) { return (o.s === '⬛' ? 'Den svarta' : 'Den blå') + ' rutan flyttar ' + Math.abs(o.v) + ' steg åt ' + (o.v > 0 ? 'höger' : 'vänster') + ' varje gång'; }).join('. ') + '. När en ruta kommer till kanten börjar den om på andra sidan.';
+      return { q: 'Rutorna flyttar sig på samma sätt varje gång. Hur ser nästa remsa ut?', bild: bilder.slice(0, 4).join('\n') + '\n❓', svar: svar, fel: fel, forkl: besk };
+    }
+    return null;
+  }
+  function ar(d, plural) { return plural ? d[1] : d[0]; }
+  function udda(niva) {
+    var n = niva >= 70 ? 4 : 5;
+    for (var f = 0; f < 200; f++) {
+      var items = [];
+      if (niva >= 90) { var fs = ri(0, 2), cs = blanda([0, 1, 2, 3, 4, 5]); items = blanda([[fs, cs[0]], [fs, cs[1]], [fs, cs[2]], [(fs + ri(1, 2)) % 3, cs[ri(0, 5)]]]); }
+      else for (var i = 0; i < n; i++) items.push([ri(0, 2), ri(0, 5)]);
+      var odda = [];
+      items.forEach(function (x, i) {
+        [0, 1].forEach(function (a) {
+          var andra = items.filter(function (_, j) { return j !== i; });
+          if (andra.every(function (y) { return y[a] === andra[0][a]; }) && x[a] !== andra[0][a]) odda.push([i, a, andra[0][a]]);
+        });
+      });
+      if (odda.length !== 1) continue;
+      var emo = items.map(function (x) { return fig(x[0], x[1]); });
+      var distinkt = emo.filter(function (x, i) { return emo.indexOf(x) === i; });
+      if (distinkt.length < 3) continue;
+      var o = odda[0], svar = emo[o[0]];
+      return { q: 'Vilken passar inte ihop med de andra?', bild: emo.join('  '), svar: svar, fel: distinkt.filter(function (x) { return x !== svar; }), forkl: 'Alla andra är ' + (o[1] === 0 ? FORM[o[2]][1] : FARGER[o[2]][1]) + ', men ' + svar + ' är inte det.' };
+    }
+    return null;
+  }
+  function spegel(niva) {
+    if (niva <= 30) {
+      var arr = ['⬅️', '➡️', '⬆️', '⬇️'], speg = { '⬅️': '➡️', '➡️': '⬅️', '⬆️': '⬆️', '⬇️': '⬇️' };
+      var v = []; for (var i = 0; i < 4; i++) v.push(pick(arr));
+      if (!v.some(function (x) { return x === '⬅️' || x === '➡️'; })) v[ri(0, 3)] = pick(['⬅️', '➡️']);
+      var h = v.slice().reverse().map(function (x) { return speg[x]; });
+      var m = h.findIndex(function (x) { return x === '⬅️' || x === '➡️'; });
+      var svar = h[m], hh = h.slice(); hh[m] = '❓';
+      return { enrad: true, q: 'Den högra sidan är en spegelbild av den vänstra, som i en spegel. Vad ska stå där frågetecknet är?', bild: v.join(' ') + '  🪞  ' + hh.join(' '), svar: svar, fel: figFel(svar, arr), forkl: 'I en spegel kommer allt i omvänd ordning, och pilar åt vänster blir pilar åt höger (och tvärtom). ' + svar + ' är rätt.' };
+    }
+    var n = niva >= 80 ? 3 : 4, alla = blanda(allaFigurer()), vv = alla.slice(0, n);
+    var hoger = vv.slice().reverse(), mi = ri(0, n - 1), sv = hoger[mi], hq = hoger.slice(); hq[mi] = '❓';
+    return { enrad: true, q: 'Den högra sidan är en spegelbild av den vänstra. Vad ska stå där frågetecknet är?', bild: vv.join(' ') + '  🪞  ' + hq.join(' '), svar: sv, fel: figFel(sv, vv.concat(alla.slice(n, n + 2))), forkl: 'I en spegel kommer figurerna i omvänd ordning. Närmast spegeln står samma figur på båda sidor. ' + sv + ' saknas.' };
+  }
+  function gemensam(niva) {
+    var rader = niva >= 80 ? 3 : 4, per = niva >= 60 ? 4 : 5;
+    for (var f = 0; f < 200; f++) {
+      var pool = blanda(DJURBILD), c = pool[0], ovr = pool.slice(1, niva >= 50 ? 9 : 8), R3 = [];
+      for (var r = 0; r < rader; r++) R3.push(blanda([c].concat(blanda(ovr).slice(0, per - 1))));
+      var iAlla = ovr.filter(function (x) { return R3.every(function (rr) { return rr.indexOf(x) >= 0; }); });
+      if (iAlla.length) continue;
+      var vanliga = ovr.map(function (x) { return [x, R3.filter(function (rr) { return rr.indexOf(x) >= 0; }).length]; }).sort(function (a, b) { return b[1] - a[1]; });
+      return { q: 'Vilket djur finns med i ' + (rader === 3 ? 'alla tre' : 'alla fyra') + ' raderna?', bild: R3.map(function (rr) { return rr.join(' '); }).join('\n'), svar: c, fel: vanliga.slice(0, 3).map(function (x) { return x[0]; }), forkl: c + ' finns i varje rad. Alla andra djur saknas i minst en rad.' };
+    }
+    return null;
+  }
+  function vilkenRad(niva) {
+    var L = niva >= 90 ? 5 : 7, set = niva >= 90 ? ['⬛', '⬜'] : ['⬛', '⬜', '🟦'], bas = [];
+    for (var i = 0; i < L; i++) bas.push(pick(set));
+    var udd = ri(0, 3), pos = ri(0, L - 1), annan = bas.slice();
+    annan[pos] = pick(set.filter(function (x) { return x !== bas[pos]; }));
+    var namnR = ['A', 'B', 'C', 'D'];
+    var rader = namnR.map(function (n, k) { return n + ': ' + (k === udd ? annan : bas).join(''); });
+    return { q: 'Tre rader är likadana. Vilken rad är annorlunda?', bild: rader.join('\n'), svar: 'Rad ' + namnR[udd], fel: namnR.filter(function (_, k) { return k !== udd; }).map(function (n) { return 'Rad ' + n; }), forkl: 'Rad ' + namnR[udd] + ' har ' + annan[pos] + ' på plats ' + (pos + 1) + ', där de andra har ' + bas[pos] + '.', ordnad: true };
+  }
+  var VADER = ['norr', 'öster', 'söder', 'väster'];
+  function riktning(niva) {
+    var start = ri(0, 3), n = niva >= 70 ? 2 : niva >= 50 ? 3 : 5, sv = start, steg = [];
+    var vandor = niva >= 70 ? [[1, 'till höger'], [-1, 'till vänster']] : [[1, 'till höger'], [-1, 'till vänster'], [2, 'helt om']];
+    for (var i = 0; i < n; i++) { var v = pick(vandor); steg.push(v); sv += v[0]; }
+    var svar = VADER[((sv % 4) + 4) % 4];
+    var txt = steg.map(function (s, i) { return (i === 0 ? 'Du vänder dig ' : i === n - 1 ? 'Till sist vänder du dig ' : 'Sen vänder du dig ') + s[1] + '.'; }).join(' ');
+    var resa = [VADER[start]], k = start; steg.forEach(function (s) { k += s[0]; resa.push(VADER[((k % 4) + 4) % 4]); });
+    return { q: 'Du står och tittar mot ' + VADER[start] + '. ' + txt + ' Åt vilket väderstreck tittar du nu?', bild: 'N ⬆️   Ö ➡️   S ⬇️   V ⬅️', svar: svar, fel: VADER.filter(function (x) { return x !== svar; }), forkl: 'Du tittar mot ' + resa.join(', sen ') + '. Höger är medurs: norr, öster, söder, väster.', ordnad: true };
+  }
+  var BOKST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  function rutnat(niva) {
+    var N = niva >= 60 ? 3 : niva >= 20 ? 4 : 5, n = niva >= 60 ? 2 : niva >= 20 ? 3 : 4;
+    for (var f = 0; f < 100; f++) {
+      var r = ri(0, N - 1), c = ri(0, N - 1), start = BOKST[r * N + c], drag = [], ok = true;
+      var DR = [[-1, 0, 'upp'], [1, 0, 'ner'], [0, 1, 'åt höger'], [0, -1, 'åt vänster']];
+      for (var i = 0; i < n; i++) {
+        var d = pick(DR), k = ri(1, N - 1), nr = r + d[0] * k, nc = c + d[1] * k;
+        if (nr < 0 || nr >= N || nc < 0 || nc >= N || (drag.length && drag[drag.length - 1][0] === d)) { i--; if (++f > 400) { ok = false; break; } continue; }
+        drag.push([d, k]); r = nr; c = nc;
+      }
+      if (!ok) continue;
+      var svar = BOKST[r * N + c];
+      if (svar === start) continue;
+      var rader = []; for (var y = 0; y < N; y++) rader.push(BOKST.slice(y * N, y * N + N).split('').join('  '));
+      var grann = [];
+      [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1]].forEach(function (g) { var a = r + g[0], b = c + g[1]; if (a >= 0 && a < N && b >= 0 && b < N) grann.push(BOKST[a * N + b]); });
+      return { mono: true, q: 'Du står på ' + start + '. Du går ' + drag.map(function (d) { return d[1] + (d[1] === 1 ? ' steg ' : ' steg ') + d[0][2]; }).join(', sen ') + '. Var hamnar du?', bild: rader.join('\n'), svar: svar, fel: figFel(svar, grann.concat([start])), forkl: 'Följ stegen ett i taget från ' + start + ', så hamnar du på ' + svar + '.' };
+    }
+    return null;
+  }
+  var LADOR = [['🟥', 'röda'], ['🟦', 'blå'], ['🟩', 'gröna'], ['🟨', 'gula'], ['🟪', 'lila']];
+  function lador(niva) {
+    var n = niva >= 60 ? 3 : niva >= 40 ? 4 : 5, maxL = niva >= 60 ? 2 : 3;
+    for (var f = 0; f < 300; f++) {
+      var L = blanda(LADOR).slice(0, n), boll = ri(0, n - 1), pool = [];
+      L.forEach(function (l, i) {
+        if (i !== boll) pool.push({ t: 'Den ligger inte i den ' + l[1] + ' lådan.', f: function (b) { return b !== i; } });
+        if (Math.abs(i - boll) === 1) pool.push({ t: 'Den ligger bredvid den ' + l[1] + ' lådan.', f: function (b) { return Math.abs(b - i) === 1; } });
+        if (i > boll && n > 3) pool.push({ t: 'Den ligger någonstans till vänster om den ' + l[1] + ' lådan.', f: function (b) { return b < i; } });
+        if (i < boll && n > 3) pool.push({ t: 'Den ligger någonstans till höger om den ' + l[1] + ' lådan.', f: function (b) { return b > i; } });
+      });
+      if (boll === 0 || boll === n - 1) pool.push({ t: 'Den ligger i en av lådorna i kanten.', f: function (b) { return b === 0 || b === n - 1; } });
+      else pool.push({ t: 'Den ligger inte i någon av kantlådorna.', f: function (b) { return b !== 0 && b !== n - 1; } });
+      var losn = []; for (var b = 0; b < n; b++) losn.push(b);
+      var Lt = valjLedtradar(pool, losn, function (b) { return b; }, maxL);
+      if (!Lt || Lt.length < 2) continue;
+      var svar = 'Den ' + L[boll][1];
+      return { q: 'En boll ligger gömd i en av lådorna. ' + Lt.map(function (c) { return c.t; }).join(' ') + '\nVilken låda ligger bollen i?', bild: L.map(function (l) { return l[0]; }).join(' '), svar: svar, fel: L.filter(function (_, i) { return i !== boll; }).map(function (l) { return 'Den ' + l[1]; }), forkl: 'Bara den ' + L[boll][1] + ' lådan stämmer med alla ledtrådar.', koll: { pool: Lt, losningar: losn, svarAv: function (b) { return 'Den ' + L[b][1]; } } };
+    }
+    return null;
+  }
+  var ALFA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ';
+  function bokstavsfoljd(niva) {
+    var steg = niva >= 60 ? [2, 2, 2, 2] : niva >= 40 ? pick([[3, 3, 3, 3], [-2, -2, -2, -2]]) : [1, 2, 3, 4];
+    var tot = steg.reduce(function (a, b) { return a + Math.abs(b); }, 0);
+    var s = steg[0] < 0 ? ri(tot + 2, ALFA.length - 1) : ri(0, ALFA.length - 3 - tot);
+    var seq = [s]; for (var i = 0; i < steg.length - 1; i++) seq.push(seq[i] + steg[i]);
+    var nx = seq[seq.length - 1] + steg[steg.length - 1], svar = ALFA[nx];
+    var forkl = steg[0] === 1 ? 'Avståndet växer: först 1 steg, sen 2, sen 3 och nu 4 steg i alfabetet.' : steg[0] > 0 ? 'Man hoppar ' + steg[0] + ' steg framåt i alfabetet varje gång (' + (steg[0] - 1) + (steg[0] === 2 ? ' bokstav' : ' bokstäver') + ' hoppas över).' : 'Man går 2 steg bakåt i alfabetet varje gång.';
+    var fel = [nx - 1, nx + 1, nx + (steg[0] > 0 ? 2 : -2), seq[seq.length - 1] + steg[0]].filter(function (k) { return k >= 0 && k < ALFA.length; }).map(function (k) { return ALFA[k]; });
+    return { q: 'Vilken bokstav kommer sen? (Alfabetet: A B C … X Y Z Å Ä Ö)', bild: seq.map(function (k) { return ALFA[k]; }).join(', ') + ', ?', svar: svar, fel: figFel(svar, fel), forkl: forkl };
+  }
+  var ORD = ['KATT', 'HUND', 'SOL', 'BIL', 'BOLL', 'FISK', 'MUS', 'GRIS', 'BOK', 'HUS', 'LAMPA', 'PIRAT', 'TROLL', 'DOCKA', 'GLASS', 'KAKA', 'MOLN', 'SKOG', 'BUSS', 'HOPP'];
+  function chiffer(niva) {
+    var a = pick(ORD), b = pick(ORD); while (b === a || b.length === a.length && niva >= 70) b = pick(ORD);
+    var kod, besk, fk;
+    var skift = function (k) { return function (w) { return w.split('').map(function (ch, i) { var kk = typeof k === 'function' ? k(i) : k; return BOKST[(BOKST.indexOf(ch) + kk + 26) % 26]; }).join(''); }; };
+    if (niva >= 70) { kod = function (w) { return w.split('').reverse().join(''); }; besk = 'Koden skriver ordet baklänges.'; fk = [skift(1), function (w) { return w.slice(1) + w[0]; }, function (w) { return w.split('').sort().join(''); }]; }
+    else if (niva >= 40) { kod = skift(1); besk = 'Varje bokstav byts mot bokstaven efter i alfabetet.'; fk = [skift(-1), skift(2), function (w) { return skift(1)(w).split('').reverse().join(''); }]; }
+    else if (niva >= 20) { var k = pick([-1, 2]); kod = skift(k); besk = 'Varje bokstav byts mot bokstaven ' + (k === 2 ? 'två steg efter' : 'före') + ' i alfabetet.'; fk = [skift(-k), skift(k === 2 ? 1 : -2), function (w) { return kod(w).split('').reverse().join(''); }]; }
+    else { kod = skift(function (i) { return i + 1; }); besk = 'Första bokstaven flyttas 1 steg i alfabetet, andra 2 steg, tredje 3 steg och så vidare.'; fk = [skift(1), skift(function (i) { return i; }), skift(function (i) { return i + 2; })]; }
+    var bra = function (w) { return w.split('').every(function (ch) { var i = BOKST.indexOf(ch); return i >= 2 && i <= 21; }); };
+    if (!bra(a) || !bra(b)) return chiffer(niva);
+    var svar = kod(b);
+    return { q: 'I ett hemligt språk skrivs ' + a + ' som ' + kod(a) + '. Hur skrivs ' + b + '?', svar: svar, fel: figFel(svar, fk.map(function (f) { return f(b); })), forkl: besk + ' ' + b + ' blir ' + svar + '.' };
+  }
+  function analogi(niva) {
+    if (niva >= 70 || R() < 0.4) {
+      var typ = ri(0, 2);
+      if (typ === 2) { var p = ri(0, 7), d = pick([2, 4, 6]), q = ri(0, 7); var P = function (k) { return PILAR[(k + 8) % 8]; }; return { q: 'Om den första blir den andra, vad blir då den tredje?', bild: P(p) + ' → ' + P(p + d) + '\n' + P(q) + ' → ❓', svar: P(q + d), fel: figFel(P(q + d), [P(q), P(q - d), P(q + d + 2), P(q + 4)]), forkl: 'Pilen vrids ' + VARV[d === 6 ? 2 : d] + (d === 6 ? ' moturs' : d === 4 ? '' : ' medurs') + '. ' + P(q) + ' blir ' + P(q + d) + '.' }; }
+      var f1 = ri(0, 2), f2 = (f1 + ri(1, 2)) % 3, c1 = ri(0, 5), c2 = (c1 + ri(1, 5)) % 6, f3 = ri(0, 2), c3 = ri(0, 5);
+      if (typ === 0) { while (f3 === f1 && c3 === c1) c3 = ri(0, 5); var sv = fig(f3, c2); if (c3 === c2) c3 = (c2 + 1) % 6; return { q: 'Om den första blir den andra, vad blir då den tredje?', bild: fig(f1, c1) + ' → ' + fig(f1, c2) + '\n' + fig(f3, c3) + ' → ❓', svar: fig(f3, c2), fel: figFel(fig(f3, c2), [fig(f1, c2), fig(f3, c3), fig((f3 + 1) % 3, c2), fig(f3, c1)]), forkl: 'Formen är kvar men färgen blir ' + FARGER[c2][0] + '.' }; }
+      if (f3 === f2) f3 = f1;
+      return { q: 'Om den första blir den andra, vad blir då den tredje?', bild: fig(f1, c1) + ' → ' + fig(f2, c1) + '\n' + fig(f1, c3) + ' → ❓', svar: fig(f2, c3), fel: figFel(fig(f2, c3), [fig(f2, c1), fig(f1, c3), fig(3 - f1 - f2, c3), fig(f2, (c3 + 1) % 6)]), forkl: 'Färgen är kvar men ' + FORM[f1][1].replace(/ar$|or$|n$/, function (m) { return m; }) + ' blir ' + FORM[f2][1] + '.' };
+    }
+    // både form och färg byts
+    var a1 = ri(0, 2), a2 = (a1 + ri(1, 2)) % 3, b1 = ri(0, 5), b2 = (b1 + ri(1, 5)) % 6, b3 = ri(0, 5);
+    while (b3 === b1 || b3 === b2) b3 = ri(0, 5);
+    var ny = fig(a2, b2);
+    var start = fig(a1, b3);
+    // Regel: form a1 -> a2 och färgen blir b2.
+    return { q: 'Om den första blir den andra, vad blir då den tredje?', bild: fig(a1, b1) + ' → ' + fig(a2, b2) + '\n' + start + ' → ❓', svar: ny, fel: figFel(ny, [fig(a2, b3), fig(a1, b2), fig(3 - a1 - a2, b2), start]), forkl: 'Både formen och färgen byts: ' + FORM[a1][1] + ' blir ' + FORM[a2][1] + ' och färgen blir ' + FARGER[b2][0] + '.' };
+  }
+  function baklanges(niva) {
+    var w = niva >= 90 ? pick(['SOL', 'BIL', 'MUS', 'BOK', 'HUS', 'ÖGA', 'SKO']) : pick(['KATT', 'HUND', 'BOLL', 'FISK', 'GRIS', 'LAMPA', 'TROLL', 'KAKA', 'MOLN', 'SKOG']);
+    var svar = w.split('').reverse().join('');
+    var fel = [w, w.slice(1) + w[0], w[w.length - 1] + w.slice(0, -1), svar.slice(1) + svar[0], svar.slice(0, -2) + svar.slice(-1) + svar.slice(-2, -1)];
+    return { q: 'Hur skrivs ordet ' + w + ' baklänges?', svar: svar, fel: figFel(svar, fel), forkl: 'Börja med sista bokstaven och gå bakåt: ' + svar.split('').join('-') + '.' };
+  }
+
   /* ---------------- nivåerna ---------------- */
   function F(niva) { return function () { return pick(FOLJDER[niva])(); }; }
   var TYPER = {
@@ -568,6 +814,27 @@
     20: [['foljd', F(20)], ['boll', bollOchKlubba], ['maskiner', function () { return maskiner(20); }], ['nackros', nackros], ['snigel', function () { return snigel(20); }], ['alder', function () { return alder(20); }], ['omda', function () { return omDa(20); }], ['lurare', function () { return arligaLurare(2); }], ['agare', function () { return agarPussel(20); }], ['syllogism', function () { return syllogism(20); }], ['sidor', function () { return sidor(20); }], ['ring', ring]],
     10: [['foljd', F(10)], ['klockslag', klockslag], ['lurare', function () { return arligaLurare(3); }], ['maskiner', function () { return maskiner(10); }], ['agare', function () { return agarPussel(10); }], ['alder', function () { return alder(10); }], ['sidor', function () { return sidor(10); }], ['snigel', function () { return snigel(10); }], ['syllogism', function () { return syllogism(10); }], ['veckodag', function () { return veckodag(10); }], ['kopussel', function () { return koPussel(5); }]]
   };
+  function N(f, n) { return function () { return f(n); }; }
+  var NYA = {
+    90: [['udda', N(udda, 90)], ['vilkenrad', N(vilkenRad, 90)], ['baklanges', N(baklanges, 90)]],
+    80: [['pilar', N(pilar, 80)], ['remsa', N(remsa, 80)], ['spegel', N(spegel, 80)], ['gemensam', N(gemensam, 80)], ['baklanges', N(baklanges, 80)]],
+    70: [['matris', N(matris, 70)], ['analogi', N(analogi, 70)], ['riktning', N(riktning, 70)], ['chiffer', N(chiffer, 70)], ['vilkenrad', N(vilkenRad, 70)], ['udda', N(udda, 70)]],
+    60: [['matris', N(matris, 60)], ['lador', N(lador, 60)], ['rutnat', N(rutnat, 60)], ['bokstav', N(bokstavsfoljd, 60)], ['spegel', N(spegel, 60)], ['gemensam', N(gemensam, 60)]],
+    50: [['pilar', N(pilar, 50)], ['remsa', N(remsa, 50)], ['analogi', N(analogi, 50)], ['riktning', N(riktning, 50)], ['udda', N(udda, 50)], ['gemensam', N(gemensam, 50)]],
+    40: [['matris', N(matris, 40)], ['chiffer', N(chiffer, 40)], ['rutnat', N(rutnat, 40)], ['bokstav', N(bokstavsfoljd, 40)], ['lador', N(lador, 40)], ['analogi', N(analogi, 40)]],
+    30: [['matris', N(matris, 30)], ['pilar', N(pilar, 30)], ['remsa', N(remsa, 30)], ['spegel', N(spegel, 30)], ['riktning', N(riktning, 30)], ['chiffer', N(chiffer, 30)]],
+    20: [['matris', N(matris, 20)], ['bokstav', N(bokstavsfoljd, 20)], ['chiffer', N(chiffer, 20)], ['rutnat', N(rutnat, 20)], ['lador', N(lador, 20)], ['remsa', N(remsa, 20)], ['pilar', N(pilar, 20)]],
+    10: [['remsa', N(remsa, 10)], ['chiffer', N(chiffer, 10)], ['rutnat', N(rutnat, 10)], ['matris', N(matris, 10)], ['riktning', N(riktning, 10)], ['pilar', N(pilar, 10)]]
+  };
+  Object.keys(NYA).forEach(function (n) { TYPER[n] = TYPER[n].concat(NYA[n]); });
+  // Räknefrågor väljs mer sällan, så att det blir mer figurer, mönster och slutledning.
+  var MATTE = ['foljd', 'rakna', 'storst', 'ordproblem', 'alder', 'tanktal', 'vag', 'klockan', 'handslag', 'klipp', 'benhuvud', 'tag', 'boll', 'maskiner', 'nackros', 'snigel', 'klockslag', 'sidor', 'ring', 'ko', 'kobada'];
+  function vikt(t) { return MATTE.indexOf(t[0]) >= 0 ? 0.45 : 1; }
+  function viktatVal(lista) {
+    var sum = lista.reduce(function (a, t) { return a + vikt(t); }, 0), x = R() * sum;
+    for (var i = 0; i < lista.length; i++) { x -= vikt(lista[i]); if (x < 0) return lista[i]; }
+    return lista[lista.length - 1];
+  }
   var NIVAER = [90, 80, 70, 60, 50, 40, 30, 20, 10];
 
   function fraga(niva, undvik) {
@@ -576,14 +843,14 @@
     var val = typer.filter(function (t) { return undvik.indexOf(t[0]) < 0; });
     if (!val.length) val = typer;
     for (var f = 0; f < 20; f++) {
-      var t = pick(val), r = t[1]();
+      var t = viktatVal(val), r = t[1]();
       if (!r) continue;
       var svar = String(r.svar), alt = [svar];
       (r.fel || []).forEach(function (x) { x = String(x); if (alt.length < 4 && alt.indexOf(x) < 0) alt.push(x); });
       var numeriskt = alt.every(function (x) { return /^-?\d+$/.test(x); });
       if (numeriskt) alt.sort(function (a, b) { return a - b; });
       else if (!r.ordnad) alt = blanda(alt);
-      return { typ: t[0], niva: niva, q: r.q, bild: r.bild || '', alt: alt, svar: svar, forkl: r.forkl, koll: r.koll };
+      return { typ: t[0], niva: niva, q: r.q, bild: r.bild || '', mono: !!r.mono, enrad: !!r.enrad, alt: alt, svar: svar, forkl: r.forkl, koll: r.koll };
     }
     throw new Error('Kunde inte skapa fråga för nivå ' + niva);
   }
