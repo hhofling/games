@@ -42,7 +42,7 @@ h1 a{color:inherit; text-decoration:none}
 .niva[aria-pressed="true"]{background:var(--accent); border-color:#7d300c; color:#2a1200; box-shadow:0 3px 0 #7d300c}
 .niva small{display:block; font-size:.75rem; font-weight:500}
 
-.hylla{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px}
+.hylla{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:16px}
 .bok{display:flex; flex-direction:column; text-align:left; gap:6px; padding:14px 14px 14px 26px; border-radius:10px 18px 18px 10px; border:3px solid var(--edge); background:var(--card); box-shadow:0 5px 0 var(--shadow); position:relative; overflow:hidden; min-height:200px}
 .bok::before{content:""; position:absolute; left:0; top:0; bottom:0; width:14px; background:var(--farg); border-right:3px solid var(--edge)}
 .bok .ik{font-size:2.6rem; line-height:1}
@@ -65,6 +65,7 @@ h1 a{color:inherit; text-decoration:none}
 .text p{margin:0 0 .7em}
 .text p.rep{padding-left:.4em}
 .knappar{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center}
+.sidnr{font-weight:600; color:var(--muted)}
 
 /* Lätt nivå: stora bokstäver och stor text */
 .latt .text,.latt .fraga,.latt .opt,.latt .svarinfo{text-transform:uppercase; letter-spacing:.04em}
@@ -104,7 +105,8 @@ h1 a{color:inherit; text-decoration:none}
   .latt .text{font-size:1.3rem}
   .svar .text{font-size:1.05rem}
   .kort{padding:12px; border-radius:16px}
-  .big-btn{flex:1}
+  .big-btn{flex:1; padding:8px 10px; font-size:1.05rem}
+  .sidnr{font-size:.85rem; text-align:center}
 }
 @media (prefers-reduced-motion:reduce){.stora-stj i{animation:none}}
 </style>
@@ -129,7 +131,7 @@ h1 a{color:inherit; text-decoration:none}
   </header>
   <nav class="bar" id="nivaer" aria-label="Välj nivå"><span class="lbl">Nivå</span>
     <button class="niva" type="button" data-niva="latt" aria-pressed="true">Lätt <small>STORA BOKSTÄVER</small></button>
-    <button class="niva" type="button" data-niva="svar" aria-pressed="false">Svår <small>Svårare ord</small></button>
+    <button class="niva" type="button" data-niva="svar" aria-pressed="false">Svår <small>Längre texter</small></button>
   </nav>
   <main id="vy" aria-live="polite"></main>
 </div>
@@ -189,7 +191,7 @@ function visaHylla(){
   tyst();bok=null;$('nivaer').hidden=false;
   vy.innerHTML='';
   const h=el('div','hylla');
-  for(const b of BOCKER){
+  for(const b of BOCKER.filter(x=>x.niva===D.niva)){
     const p=post(b.id,D.niva);
     const k=el('button','bok');k.type='button';k.style.setProperty('--farg',b.farg);
     k.appendChild(el('div','ik',b.ikon));
@@ -203,10 +205,10 @@ function visaHylla(){
   }
   vy.appendChild(h);
   vy.appendChild(el('div','hyllplan'));
-  const info=el('p',null,D.niva==='latt'?'Lätt: korta meningar och STORA BOKSTÄVER. Välj en bok och börja läsa!':'Svår: längre texter med svårare ord. Välj en bok och börja läsa!');
+  const info=el('p',null,D.niva==='latt'?'Lätt: korta meningar och STORA BOKSTÄVER. Välj en bok och börja läsa!':'Svår: längre texter med svårare ord och kluriga begrepp. Välj en bok och börja läsa!');
   info.style.margin='4px 0 0';info.style.color='var(--muted)';info.style.fontWeight='600';
   vy.appendChild(info);
-  lasUpp=()=>las('Välj en bok. '+BOCKER.map(b=>b.titel).join('. '));
+  lasUpp=()=>las('Välj en bok. '+BOCKER.filter(x=>x.niva===D.niva).map(b=>b.titel).join('. '));
 }
 
 function oppnaBok(b){
@@ -235,34 +237,41 @@ function huvud(sub){
   return h;
 }
 
-function visaKapitel(){
+let sidNr=0;
+function visaKapitel(){sidNr=0;visaSida();}
+function visaSida(){
   tyst();$('nivaer').hidden=true;
-  const k=bok.kapitel[kapNr], v=k[D.niva];
+  const k=bok.kapitel[kapNr], sida=k.sidor[sidNr], sista=sidNr===k.sidor.length-1;
   vy.innerHTML='';
   const c=el('div','kort');
   c.appendChild(huvud());
-  const bi=el('div','bild');bi.innerHTML=ritaBild(k.bild);c.appendChild(bi);
-  c.appendChild(textElement(v.text));
+  const bi=el('div','bild');bi.innerHTML=ritaBild({bg:sida[0],saker:sida[1]});c.appendChild(bi);
+  c.appendChild(textElement(sida[2]));
   const kn=el('div','knappar');
-  const tb=el('button','big-btn alt','◀ Hyllan');tb.type='button';tb.onclick=visaHylla;
-  const fr=el('button','big-btn','Till frågorna ▶');fr.type='button';fr.onclick=startaFragor;
-  kn.append(tb,fr);c.appendChild(kn);
+  const tb=el('button','big-btn alt',sidNr?'◀ Förra sidan':'◀ Hyllan');tb.type='button';
+  tb.onclick=()=>{if(sidNr){sidNr--;visaSida();}else visaHylla();};
+  const sn=el('span','sidnr','Sida '+(sidNr+1)+' av '+k.sidor.length);
+  const fr=el('button','big-btn',sista?'Till frågorna ▶':'Nästa sida ▶');fr.type='button';
+  fr.onclick=()=>{if(sista)startaFragor();else{sidNr++;visaSida();}};
+  kn.append(tb,sn,fr);c.appendChild(kn);
   vy.appendChild(c);
   window.scrollTo({top:0});
-  lasUpp=()=>las(k.namn+'. '+v.text);
+  lasUpp=()=>las((sidNr?'':k.namn+'. ')+sida[2]);
+  fr.focus({preventScroll:true});
 }
+function kapitelText(k){return k.sidor.map(x=>x[2]).join('\n');}
 
 function blanda(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
 function startaFragor(){
-  fragor=bok.kapitel[kapNr][D.niva].fragor;
+  fragor=bok.kapitel[kapNr].fragor;
   fragNr=0;kapRatt=0;
   visaFraga();
 }
 
 function visaFraga(){
   tyst();svarat=false;
-  const k=bok.kapitel[kapNr], v=k[D.niva], q=fragor[fragNr];
+  const k=bok.kapitel[kapNr], q=fragor[fragNr];
   vy.innerHTML='';
   const c=el('div','kort');
   c.appendChild(huvud('Fråga '+(fragNr+1)+' av '+fragor.length));
@@ -288,7 +297,7 @@ function visaFraga(){
   });
   c.appendChild(ops);
   c.appendChild(info);
-  const lt=textElement(v.text);const ltw=el('div','lastext');ltw.hidden=true;ltw.appendChild(lt);
+  const lt=textElement(kapitelText(k));const ltw=el('div','lastext');ltw.hidden=true;ltw.appendChild(lt);
   const kn=el('div','knappar');
   const tb=el('button','big-btn alt','📖 Titta i texten');tb.type='button';
   tb.onclick=()=>{ltw.hidden=!ltw.hidden;tb.textContent=ltw.hidden?'📖 Titta i texten':'📖 Göm texten';};
@@ -324,7 +333,7 @@ function kapitelKlart(){
 }
 
 function bokKlar(p){
-  const max=bok.kapitel.reduce((s,k)=>s+k[D.niva].fragor.length,0);
+  const max=bok.kapitel.reduce((s,k)=>s+k.fragor.length,0);
   const andel=p.ratt/max;
   const stj=andel>=1?3:andel>=.75?2:1;
   if(stj>p.stj)p.stj=stj;
@@ -342,7 +351,6 @@ function bokKlar(p){
   c.appendChild(el('p','resultat',bok.titel+': '+ratt+' av '+max+' rätt'));
   const tips=stj===3?'Alla rätt! Du är en riktig läsmästare.':stj===2?'Bra jobbat! Läs igen och försök få alla rätt.':'Bra kämpat! Läs boken en gång till, så går det ännu bättre.';
   c.appendChild(el('p',null,tips));
-  if(D.niva==='latt'&&stj>=2){const t=el('p',null,'Prova samma bok på nivån Svår, med fler ord och svårare frågor!');t.style.fontWeight='600';c.appendChild(t);}
   const kn=el('div','knappar');
   const tb=el('button','big-btn alt','◀ Hyllan');tb.type='button';tb.onclick=visaHylla;
   const ig=el('button','big-btn','Läs igen 🔄');ig.type='button';ig.onclick=()=>{const q=post(bok.id,D.niva);q.kap=0;q.ratt=0;spara();kapNr=0;visaKapitel();};
@@ -359,7 +367,7 @@ $('snd').onclick=function(){ljud=!ljud;this.setAttribute('aria-pressed',String(l
 if(!('speechSynthesis' in window))$('speak').hidden=true;
 satNiva(D.niva);
 visaHylla();
-window.__bokhyllan={oppna:(id,kap)=>{const b=BOCKER.find(x=>x.id===id);bok=b;kapNr=kap||0;visaKapitel();}};
+window.__bokhyllan={oppna:(id,kap,sid)=>{const b=BOCKER.find(x=>x.id===id);bok=b;satNiva(b.niva);kapNr=kap||0;sidNr=sid||0;visaSida();}};
 })();
 </script>
 <script src="spelhornan.js"></script>
