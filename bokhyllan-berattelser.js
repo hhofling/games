@@ -203,59 +203,7 @@ Molly kramar honom.
   ]}
   ]
 },
-{
-  id: 'marta', niva: 'latt', titel: 'Pysslaren Märta', ikon: '✂️', farg: '#ffc21a',
-  kort: 'Märta klipper, limmar och fixar fina saker åt alla.',
-  kapitel: [
-  { namn: 'En holk till fåglarna', sidor: [
-    ['pyssel', [['fig',200,215,1,0,'marta'],['sax',260,163,1],['tejp',130,163,0.8]], `Märta tycker om att pyssla. Hon klipper, limmar och målar.`],
-    ['pyssel', [['fig',130,215,1,0,'marta'],['fagelholk',250,163,0.9]], `I dag gör hon en holk av ett mjölkpaket. Hon målar den röd och blå.`],
-    ['tradgard', [['ek',150,180,0.7],['fagelholk',150,110,0.7],['fagel',178,58,0.8,1,'bla'],['fig',240,215,1,1,'marta']], `Märta sätter upp holken i trädet. Snart kommer en liten fågel och tittar in.`]
-  ], fragor: [
-    ['h','Vad gör Märta holken av?','Ett mjölkpaket','En sko','En glasburk'],
-    ['h','Vem kommer och tittar in i holken?','En liten fågel','En katt','En mus'],
-    ['o','Vad är en holk?','Ett litet hus för fåglar','En sorts hatt','En leksak']
-  ]},
-  { namn: 'Lillebrors bil', sidor: [
-    ['vardagsrum', [['fig',140,215,0.85,0,'ebbe'],['leksaksbil',220,215,1.2,0,'trasig']], `Märtas lillebror Ville gråter. Hans leksaksbil är trasig. Ett hjul har ramlat av.`],
-    ['pyssel', [['fig',120,215,1,0,'marta'],['leksaksbil',220,163,1.2,0,'trasig'],['tejp',290,163,0.8]], `– Jag kan laga den, säger Märta. Hon tar lim och tejp.`],
-    ['vardagsrum', [['fig',120,215,1,0,'marta'],['fig',200,215,0.85,1,'ebbe'],['leksaksbil',290,215,1.2],['hjarta',160,80,0.7]], `Nu sitter hjulet fast. Bilen kan köra igen! Ville skrattar och kramar Märta.`]
-  ], fragor: [
-    ['h','Varför gråter Ville?','Hans bil är trasig','Han är hungrig','Han har tappat sin mössa'],
-    ['h','Vad använder Märta?','Lim och tejp','En hammare','Snö'],
-    ['o','Märta lagar bilen. Vad betyder laga?','Göra något helt igen','Göra mat','Gömma något']
-  ]},
-  { namn: 'Ett kort till mormor', sidor: [
-    ['pyssel', [['fig',130,215,1,0,'marta'],['kort',250,163,1.2]], `Mormor fyller år. Märta gör ett kort med ett stort hjärta.`],
-    ['kok', [['fig',150,215,1,0,'marta'],['fig',280,215,1,1,'mormor'],['kort',215,130,0.9]], `Märta ger kortet till mormor.
-– Har du gjort det själv? frågar mormor.`],
-    ['kok', [['fig',150,215,1,0,'marta'],['fig',260,215,1,1,'mormor'],['hjarta',205,90,1]], `Mormor blir så glad. Hon sätter kortet på kylskåpet.`]
-  ], fragor: [
-    ['h','Vem fyller år?','Mormor','Ville','Märta'],
-    ['h','Var sätter mormor kortet?','På kylskåpet','I soptunnan','Under sängen'],
-    ['o','Mormor fyller år. Vad betyder det?','Hon har födelsedag','Hon fyller ett glas','Hon är sjuk']
-  ]},
-  { namn: 'Draken som flyger', sidor: [
-    ['pyssel', [['fig',130,215,1,0,'marta'],['pappersdrake',250,140,1]], `Märta gör en drake av papper och pinnar. Den har en lång svans.`],
-    ['ang', [['pappersdrake',300,90,1],['snore',300,90,1,1],['fig',140,215,1,0,'marta'],['moln',100,50,0.8]], `Ute blåser det. Märta springer, och draken lyfter. Den flyger högt!`],
-    ['ang', [['pappersdrake',290,80,0.9],['fig',150,215,1,0,'marta'],['fig',210,215,0.85,0,'ebbe']], `– Får jag hålla i snöret? frågar Ville. De turas om att hålla i draken.`]
-  ], fragor: [
-    ['h','Vad gör Märta draken av?','Papper och pinnar','Plåt','Glas'],
-    ['h','Varför kan draken flyga?','Det blåser','Det regnar','Den har en motor'],
-    ['o','De turas om. Vad betyder det?','Att man gör något en i taget','Att man springer i ring','Att man slutar']
-  ]},
-  { namn: 'Pysselfesten', sidor: [
-    ['pyssel', [['fig',90,215,0.95,0,'marta'],['fig',170,215,0.9,0,'signe'],['fig',250,215,0.9,1,'noor'],['fig',330,215,0.9,1,'elin']], `Märta bjuder hem sina kompisar på pysselfest.`],
-    ['pyssel', [['fig',110,215,0.95,0,'marta'],['krona',200,163,1.2],['sax',260,163,1],['fig',320,215,0.9,1,'signe']], `Hon visar hur man gör kronor av papper. Alla klipper och klistrar.`],
-    ['vardagsrum', [['fig',90,215,0.95,0,'marta'],['krona',90,128,0.6],['fig',170,215,0.9,0,'signe'],['krona',170,135,0.55],['fig',250,215,0.9,1,'noor'],['krona',250,135,0.55]], `Nu har alla en egen krona.
-– Det är roligast att pyssla tillsammans! säger Märta.`]
-  ], fragor: [
-    ['h','Vad gör barnen på festen?','Kronor av papper','Kakor','Snögubbar'],
-    ['h','Vilka bjuder Märta hem?','Sina kompisar','Sin lärare','En katt'],
-    ['o','Alla klistrar. Vad betyder klistra?','Sätta fast med lim','Klippa sönder','Måla']
-  ]}
-  ]
-},
+
 {
   id: 'signe', niva: 'latt', titel: 'Busiga Signe', ikon: '😜', farg: '#b28dff',
   kort: 'Signe och kompisarna Ebbe och Noor hittar på massor av bus.',
@@ -315,7 +263,64 @@ Molly kramar honom.
   ]}
   ]
 },
-/* =============================== SVÅR =============================== */
+{
+  id: 'melvin', niva: 'latt', titel: 'Fotbollsspelaren Melvin', ikon: '⚽', farg: '#2f6fd6',
+  kort: 'Melvin älskar fotboll, sina kompisar och att alla ska ha det bra.',
+  kapitel: [
+  { namn: 'Flickan vid staketet', sidor: [
+    ['fotboll', [['fig',150,222,1.05,0,'melvinboll'],['fig',260,222,1,1,'lagkompis']], `Melvin är tio år. Han spelar fotboll med sina kompisar. Han vill att alla ska ha det bra.`],
+    ['fotboll', [['fig',60,170,0.8,0,'yasmin'],['fig',230,222,1,1,'melvin'],['fig',290,222,1,1,'lagkompis']], `Vid staketet står en flicka. Hon står där varje dag. Hon känner ingen.`],
+    ['fotboll', [['fig',140,222,1.05,0,'melvinboll'],['fig',240,222,1.05,1,'yasmin']], `– Vill du vara med? frågar Melvin.
+– Ja! säger flickan. Jag heter Yasmin. Jag kan stå i mål.`]
+  ], fragor: [
+    ['h', 'Vad spelar Melvin?', 'Fotboll', 'Tennis', 'Piano'],
+    ['h', 'Var står flickan?', 'Vid staketet', 'I målet', 'På taket'],
+    ['o', 'Yasmin känner ingen. Vad betyder det?', 'Hon har inga kompisar där än', 'Hon vet allt', 'Hon är trött']
+  ]},
+  { namn: 'Den nya målvakten', sidor: [
+    ['fotboll', [['fig',362,172,0.9,1,'yasmin'],['fotboll',340,168,1],['fig',220,222,1,0,'motstandare']], `Det är match. Yasmin står i mål. Hon är nervös. Bollen går in tre gånger.`],
+    ['fotboll', [['fig',130,222,1.05,0,'melvin'],['fig',200,222,1,1,'lagkompis'],['fig',270,222,1,1,'yasmin']], `– Hon är dålig! säger Viktor.
+– Nej, säger Melvin. Alla släpper in mål ibland. Vi ska heja på varandra.`],
+    ['fotboll', [['fig',362,172,0.9,1,'yasmin'],['fotboll',350,110,1.1],['fig',150,222,0.95,0,'melvin'],['stjarna',300,70,0.6]], `Nu ropar alla: Heja Yasmin! Då tar hon bollen. Alla blir glada.`]
+  ], fragor: [
+    ['h', 'Hur många gånger går bollen in?', 'Tre', 'En', 'Tio'],
+    ['h', 'Vad ropar alla till sist?', 'Heja Yasmin', 'Gå hem', 'Snabbare'],
+    ['o', 'Yasmin är nervös. Vad betyder nervös?', 'Lite rädd och orolig', 'Jätteglad', 'Jättetrött']
+  ]},
+  { namn: 'Passningen', sidor: [
+    ['fotboll', [['fig',150,222,1.05,0,'melvinboll'],['fig',230,222,1,1,'motstandare'],['fig',290,222,0.95,1,'motstandare']], `Det är final. Melvin har bollen. Han springer mot målet.`],
+    ['fotboll', [['fig',120,222,1,0,'melvinboll'],['fig',220,222,1,1,'motstandare'],['fig',270,222,1,1,'motstandare'],['fig',330,190,0.8,1,'elin']], `Alla ropar: Skjut! Men Melvin ser Nora. Hon står helt fri.`],
+    ['fotboll', [['pokal',200,150,1.4],['fig',130,222,1,0,'melvin'],['fig',270,222,1,1,'elin'],['fig',330,222,0.95,1,'yasmin']], `Melvin passar till Nora. Nora skjuter. Mål!
+– Vi vann tillsammans, säger Melvin.`]
+  ], fragor: [
+    ['h', 'Vem står helt fri?', 'Nora', 'Viktor', 'Domaren'],
+    ['h', 'Vem gör mål?', 'Nora', 'Melvin', 'Yasmin'],
+    ['o', 'Melvin passar bollen. Vad betyder passa?', 'Sparka bollen till en kompis', 'Hålla bollen själv', 'Kasta bollen i sjön']
+  ]},
+  { namn: 'Fair play', sidor: [
+    ['fotboll', [['fig',180,222,1,0,'motstandare'],['fotboll',260,214,1],['fig',120,200,0.9,0,'melvin']], `Melvin ramlar. Han har ont i foten. Det gör jätteont.`],
+    ['fotboll', [['fig',150,222,1,0,'melvin'],['fig',220,222,1,1,'motstandare'],['fotboll',390,120,0.8]], `Hugo i det andra laget sparkar ut bollen. Han hjälper Melvin upp.
+– Matchen kan vänta, säger Hugo.`],
+    ['fotboll', [['bank',160,222,1.4],['fig',130,212,0.95,0,'melvin'],['fig',260,222,1.05,1,'tranare']], `Melvin sitter på bänken.
+– Hugo var schysst, säger tränaren. Det kallas fair play.`]
+  ], fragor: [
+    ['h', 'Var har Melvin ont?', 'I foten', 'I magen', 'I örat'],
+    ['h', 'Vem hjälper Melvin upp?', 'Hugo', 'Yasmin', 'En hund'],
+    ['o', 'Hugo var schysst. Vad betyder schysst?', 'Snäll och rättvis', 'Snabb', 'Sur']
+  ]},
+  { namn: 'Allas fotbollsdag', sidor: [
+    ['fotboll', [['fig',130,222,1.05,0,'melvin'],['fig',200,222,1,1,'yasmin'],['fig',270,222,1,1,'lagkompis']], `Melvin har en idé.
+– Vi gör en fotbollsdag för alla barn!`],
+    ['fotboll', [['fig',60,222,0.9,0,'signe'],['fig',110,222,0.9,0,'ebbe'],['fig',160,222,0.9,0,'melvinboll'],['fig',210,222,0.9,1,'noor'],['fig',260,222,0.9,1,'motstandare'],['fig',310,222,0.9,1,'marta']], `Många barn kommer. Stora och små. Alla får vara med.`],
+    ['fotboll', [['pokal',200,140,1.3],['fig',120,222,1,0,'melvin'],['fig',280,222,1,1,'motstandare'],['hjarta',200,70,0.6]], `Ingen räknar mål. Hugo får en pokal för att han är snällast.
+– Alla ska ha det bra, säger Melvin.`]
+  ], fragor: [
+    ['h', 'Vilka får vara med på fotbollsdagen?', 'Alla barn', 'Bara de bästa', 'Bara vuxna'],
+    ['h', 'Vem får pokalen?', 'Hugo', 'Melvin', 'Nora'],
+    ['o', 'Melvin har en idé. Vad är en idé?', 'Något man kommer på', 'En sorts boll', 'En lek i vatten']
+  ]}
+  ]
+},/* =============================== SVÅR =============================== */
 {
   id: 'astrid', niva: 'svar', titel: 'Superhjälten Astrid', ikon: '🦸', farg: '#e74c3c',
   kort: 'Vanlig tioåring på vardagarna. Superhjälte på helgerna.',
@@ -449,72 +454,70 @@ Den hösten planterade skolan buskar och byggde holkar och insektshotell. Och ib
   ]}
   ]
 },
+
 {
-  id: 'melvin', niva: 'svar', titel: 'Fotbollsspelaren Melvin', ikon: '⚽', farg: '#2f6fd6',
-  kort: 'Melvin älskar fotboll, sina kompisar och att alla ska ha det bra.',
+  id: 'marta', niva: 'svar', titel: 'Pysslaren Märta', ikon: '✂️', farg: '#ffc21a',
+  kort: 'Märta klipper, limmar och lagar. Hon kan göra något fint av nästan vad som helst.',
   kapitel: [
-  { namn: 'Flickan vid staketet', sidor: [
-    ['fotboll', [['fig',150,222,1.05,0,'melvinboll'],['fig',260,222,1,1,'lagkompis']], `Melvin är tio år och spelar fotboll i Ekbackens IF. Han är inte lagets snabbaste eller längsta, men han ser alltid var alla andra befinner sig på planen. Tränaren brukar säga att Melvin har ögon i nacken.`],
-    ['fotboll', [['fig',60,170,0.8,0,'yasmin'],['fig',230,222,1,1,'melvin'],['fig',290,222,1,1,'lagkompis']], `En tisdag efter träningen såg han en flicka vid staketet. Hon hade stått där varje träning i två veckor, med händerna i jackfickorna, utan att säga något.
-– Hon flyttade hit i somras, viskade Viktor i laget. Hon känner ingen.`],
-    ['fotboll', [['fig',140,222,1.05,0,'melvinboll'],['fig',240,222,1.05,1,'yasmin']], `Melvin tog bollen under armen och gick fram.
-– Vill du vara med? frågade han. Vi behöver fler lagkamrater.
-Flickan såg förvånad ut. Sedan log hon för första gången.
-– Jag heter Yasmin, sa hon. Jag har bara spelat målvakt.`]
+  { namn: 'En holk till fåglarna', sidor: [
+    ['pyssel', [['fig',200,215,1,0,'marta'],['sax',260,163,1],['tejp',130,163,0.8]], `Märta var en riktig pysslare. På hennes skrivbord fanns alltid saxar, limstift, tygbitar och tomma toarullar som väntade på att bli något nytt. Mamma brukade skämta om att Märta kunde förvandla soppåsen till en skattkista.
+– Det kallas återbruk, svarade Märta allvarligt. Man tar tillvara på saker i stället för att slänga dem.`],
+    ['pyssel', [['fig',130,215,1,0,'marta'],['fagelholk',250,163,0.9]], `En vårdag bestämde hon sig för att bygga en fågelholk av ett tomt mjölkpaket. Hon sköljde ur paketet noga, klippte ut ett runt ingångshål och stack in en pinne under hålet. Sedan målade hon holken röd och blå med vattenfast färg, så att den skulle tåla regn.`],
+    ['tradgard', [['ek',150,180,0.7],['fagelholk',150,110,0.7],['fagel',178,58,0.8,1,'bla'],['fig',240,215,1,1,'marta']], `Hon satte upp holken i den gamla eken, högt nog för att katterna inte skulle nå den. I flera dagar hände ingenting. Men en morgon satt en blåmes på taket och spanade nyfiket in genom hålet. Märta höll andan.
+– Välkommen hem, viskade hon.`]
   ], fragor: [
-    ['h','Vad brukar tränaren säga om Melvin?','Att han har ögon i nacken','Att han är snabbast i laget','Att han är längst i laget'],
-    ['h','Hur länge hade Yasmin stått vid staketet?','I två veckor','En dag','Ett helt år'],
-    ['o','Vad är en lagkamrat?','Någon som spelar i samma lag som en','Någon man tävlar mot','En domare']
+    ['h', 'Vad gjorde Märta holken av?', 'Ett tomt mjölkpaket', 'En gammal stövel', 'En glasburk'],
+    ['h', 'Varför satte hon holken högt upp?', 'Så att katterna inte skulle nå den', 'Så att den syntes från gatan', 'För att det var varmare där'],
+    ['o', 'Vad är återbruk?', 'Att ta tillvara på saker i stället för att slänga dem', 'Att köpa nya saker', 'Att bygga med lera']
   ]},
-  { namn: 'Den nya målvakten', sidor: [
-    ['fotboll', [['fig',362,172,0.9,1,'yasmin'],['fotboll',340,168,1],['fig',220,222,1,0,'motstandare']], `Den första matchen gick inte bra för Yasmin. Hon var så nervös att händerna skakade, och tre bollar slank in mellan hennes ben.
-– Varför fick hon stå i mål? muttrade Viktor i pausen.`],
-    ['fotboll', [['fig',130,222,1.05,0,'melvin'],['fig',200,222,1,1,'lagkompis'],['fig',270,222,1,1,'yasmin']], `Melvin kände hur det knöt sig i magen. Han visste hur det kändes att misslyckas inför alla.
-– Alla släpper in mål i början, sa han högt så att hela laget hörde. Kommer ni ihåg när jag gjorde självmål två matcher i rad? Vi måste uppmuntra varandra, inte klaga.`],
-    ['fotboll', [['fig',362,172,0.9,1,'yasmin'],['fotboll',350,110,1.1],['fig',150,222,0.95,0,'melvin'],['stjarna',300,70,0.6]], `Viktor rodnade och mumlade ett förlåt. I andra halvlek ropade hela laget ”heja Yasmin” varje gång hon rörde bollen. När en hård straff kom flygande kastade hon sig åt rätt håll och fångade den.
-Laget förlorade med 3–2, men alla gick hem glada.`]
+  { namn: 'Lillebrors bil', sidor: [
+    ['vardagsrum', [['fig',140,215,0.85,0,'ebbe'],['leksaksbil',220,215,1.2,0,'trasig']], `Märtas lillebror Ville satt på golvet och snyftade. Hans favoritbil, den gröna med blinkande lampor, hade tappat ett hjul när han körde den nerför trappan.
+– Den är förstörd, grät han. Den går aldrig att laga.`],
+    ['pyssel', [['fig',120,215,1,0,'marta'],['leksaksbil',220,163,1.2,0,'trasig'],['tejp',290,163,0.8]], `Märta undersökte bilen noggrant. Hjulaxeln, den lilla metallpinnen som hjulen sitter på, hade lossnat ur sitt fäste. Hon förstärkte fästet med en droppe snabblim, lät det torka i tio minuter och tryckte sedan försiktigt tillbaka axeln.`],
+    ['vardagsrum', [['fig',120,215,1,0,'marta'],['fig',200,215,0.85,1,'ebbe'],['leksaksbil',290,215,1.2],['hjarta',160,80,0.7]], `– Varsågod, sa hon och ställde bilen på golvet. Ville gav den en knuff, och den rullade tvärs över hela mattan.
+– Du är en uppfinnare! jublade han.
+– Inte riktigt, log Märta. Jag är en reparatör. Men det är nästan lika roligt.`]
   ], fragor: [
-    ['h','Hur många bollar släppte Yasmin in i första halvlek?','Tre','En','Tio'],
-    ['h','Vad gjorde Yasmin i andra halvlek?','Räddade en straff','Gjorde mål','Gick hem'],
-    ['o','Vad betyder uppmuntra?','Att säga eller göra något som ger någon mod','Att skratta åt någon','Att tävla mot någon']
+    ['h', 'Hur gick bilen sönder?', 'Ville körde den nerför trappan', 'Hunden tuggade på den', 'Den blev blöt i regnet'],
+    ['h', 'Hur länge fick limmet torka?', 'Tio minuter', 'En vecka', 'En sekund'],
+    ['o', 'Vad gör en reparatör?', 'Lagar saker som har gått sönder', 'Säljer bilar', 'Skriver böcker']
   ]},
-  { namn: 'Passningen', sidor: [
-    ['fotboll', [['fig',150,222,1.05,0,'melvinboll'],['fig',230,222,1,1,'motstandare'],['fig',290,222,0.95,1,'motstandare']], `I seriefinalen mot Stjärnorna stod det 1–1 med två minuter kvar. Melvin fick bollen på mittplanen och började springa. Han dribblade förbi en försvarare, sedan en till. Målet låg rakt framför honom.`],
-    ['fotboll', [['fig',120,222,1,0,'melvinboll'],['fig',220,222,1,1,'motstandare'],['fig',270,222,1,1,'motstandare'],['fig',330,190,0.8,1,'elin']], `Alla på läktaren skrek att han skulle skjuta. Men Melvin såg något som ingen annan såg. Nora, som nästan aldrig fick bollen, stod helt fri på andra sidan. Om han sköt nu stod tre försvarare i vägen.`],
-    ['fotboll', [['pokal',200,150,1.4],['fig',130,222,1,0,'melvin'],['fig',270,222,1,1,'elin'],['fig',330,222,0.95,1,'yasmin']], `Han slog en lång passning snett över planen. Nora tog emot bollen, blundade och sköt. Bollen gick in i krysset!
-– Det var din seger, sa Nora efteråt.
-– Nej, sa Melvin. Det var lagets. Fotboll handlar om taktik, att tänka ut det smartaste sättet att spela tillsammans.`]
+  { namn: 'Ett kort till mormor', sidor: [
+    ['pyssel', [['fig',130,215,1,0,'marta'],['kort',250,163,1.2]], `Mormor skulle fylla sjuttio, och Märta ville ge henne något som inte gick att köpa i en affär. Hon valde ett tjockt, gräddvitt papper och började skissa med blyerts. En skiss är en snabb och enkel teckning som man gör innan man bestämmer hur det färdiga ska se ut.`],
+    ['kok', [['fig',150,215,1,0,'marta'],['fig',280,215,1,1,'mormor'],['kort',215,130,0.9]], `Efter fem skisser bestämde hon sig. Mitt på kortet klistrade hon ett hjärta av rött sammetspapper, och runt det ritade hon små bilder från sommarstugan: mormors röda båt, äppelträdet och katten Sigge. Inuti skrev hon med sin allra finaste handstil.`],
+    ['kok', [['fig',150,215,1,0,'marta'],['fig',260,215,1,1,'mormor'],['hjarta',205,90,1]], `När mormor öppnade kortet blev hon tyst en lång stund. Sedan torkade hon en tår ur ögonvrån.
+– Det här är den finaste present jag har fått, sa hon. Du har lagt ner både tid och tanke på den.
+Kortet fick en hedersplats på kylskåpet.`]
   ], fragor: [
-    ['h','Vad stod det med två minuter kvar?','1–1','0–0','3–2'],
-    ['h','Vem gjorde det avgörande målet?','Nora','Melvin','Yasmin'],
-    ['o','Vad är taktik?','En plan för det smartaste sättet att göra något','En sorts fotbollssko','En regel om straffar']
+    ['h', 'Hur gammal fyllde mormor?', 'Sjuttio år', 'Femtio år', 'Hundra år'],
+    ['h', 'Vad var hjärtat på kortet gjort av?', 'Rött sammetspapper', 'Tyg', 'Plast'],
+    ['o', 'Vad är en skiss?', 'En snabb och enkel teckning man gör först', 'En sorts färg', 'Ett färdigt konstverk']
   ]},
-  { namn: 'Fair play', sidor: [
-    ['fotboll', [['fig',180,222,1,0,'motstandare'],['fotboll',260,214,1],['fig',120,200,0.9,0,'melvin']], `I nästa match vrickade Melvin foten när han landade snett efter en nick. Han låg kvar på gräset och bet ihop för att inte gråta. Det gjorde mer ont än han ville erkänna.`],
-    ['fotboll', [['fig',150,222,1,0,'melvin'],['fig',220,222,1,1,'motstandare'],['fotboll',390,120,0.8]], `Då hände något oväntat. Hugo i det andra laget, som just fått bollen och hade fritt fram mot målet, sparkade ut den över sidlinjen så att spelet stannade. Sedan sprang han fram och hjälpte Melvin upp.
-– Det är lugnt, sa han. Matchen kan vänta.`],
-    ['fotboll', [['bank',160,222,1.4],['fig',130,212,0.95,0,'melvin'],['fig',260,222,1.05,1,'tranare']], `Melvin satt på bänken resten av matchen med en ispåse på foten.
-– Det där var fair play, sa tränaren. Att spela schysst och respektera motståndarna, även när man kunde ha vunnit på att låta bli. Det är värt mer än alla pokaler.`]
+  { namn: 'Draken som flyger', sidor: [
+    ['pyssel', [['fig',130,215,1,0,'marta'],['pappersdrake',250,140,1]], `En blåsig septemberdag bestämde sig Märta för att bygga en drake. Hon gjorde ett kryss av två tunna bambupinnar, spände ett snöre runt kanterna och klädde stommen med silkespapper. Längst ner fäste hon en lång svans av knutna tygremsor.`],
+    ['ang', [['pappersdrake',300,90,1],['snore',300,90,1,1],['fig',140,215,1,0,'marta'],['moln',100,50,0.8]], `Ute på ängen sprang hon mot vinden och släppte taget. Draken steg rakt upp, högre och högre, tills den bara var en liten rosa prick mot himlen.
+– Vinden trycker underifrån och lyfter draken, förklarade hon för Ville. Svansen gör att den håller sig stadig och inte snurrar runt.`],
+    ['ang', [['pappersdrake',290,80,0.9],['fig',150,215,1,0,'marta'],['fig',210,215,0.85,0,'ebbe']], `– Får jag hålla i snöret? bad Ville.
+De turades om hela eftermiddagen. När vinden mojnade framåt kvällen singlade draken långsamt ner i gräset.
+– I morgon bygger vi en till, sa Ville. En alldeles egen till mig.`]
   ], fragor: [
-    ['h','Hur skadade Melvin sig?','Han vrickade foten','Han fick bollen i huvudet','Han ramlade av cykeln'],
-    ['h','Vad gjorde Hugo med bollen?','Sparkade ut den så att spelet stannade','Gjorde mål','Gav den till domaren'],
-    ['o','Vad betyder fair play?','Att spela schysst och respektera motståndarna','Att vinna till varje pris','Att spela utan domare']
+    ['h', 'Varför hade draken en lång svans?', 'Så att den höll sig stadig och inte snurrade', 'För att den skulle se ut som ett djur', 'För att den skulle bli tyngre'],
+    ['h', 'Vad hände när vinden mojnade?', 'Draken singlade ner i gräset', 'Draken flög bort', 'Draken gick sönder'],
+    ['o', 'Vinden mojnade. Vad betyder det?', 'Vinden blev svagare', 'Vinden blev starkare', 'Det började regna']
   ]},
-  { namn: 'Allas fotbollsdag', sidor: [
-    ['fotboll', [['fig',130,222,1.05,0,'melvin'],['fig',200,222,1,1,'yasmin'],['fig',270,222,1,1,'lagkompis']], `När foten hade läkt fick Melvin en idé. Han hade märkt att många barn i området aldrig spelade fotboll, för att de tyckte att de var för dåliga eller inte hörde till något lag.
-– Vi ordnar en fotbollsdag för alla, sa han till laget. Ingen ska behöva stå utanför.`],
-    ['fotboll', [['fig',60,222,0.9,0,'signe'],['fig',110,222,0.9,0,'ebbe'],['fig',160,222,0.9,0,'melvinboll'],['fig',210,222,0.9,1,'noor'],['fig',260,222,0.9,1,'motstandare'],['fig',310,222,0.9,1,'marta']], `På lördagen kom över femtio barn. Några hade aldrig sparkat på en boll, en pojke i rullstol blev domare och två tvillingar hade bara bott i Sverige i en månad. Melvin blandade lagen så att alla fick spela med någon de inte kände.`],
-    ['fotboll', [['pokal',200,140,1.3],['fig',120,222,1,0,'melvin'],['fig',280,222,1,1,'motstandare'],['hjarta',200,70,0.6]], `Ingen räknade målen den dagen. I stället delade Yasmin ut en pokal till den som hade varit snällast, och den gick till Hugo.
-– Det kallas att inkludera, sa Melvin, trött och lycklig, när solen gick ner. Att se till att alla får vara med.
-Sedan dess är Allas fotbollsdag en tradition varje sommar.`]
+  { namn: 'Pysselfesten', sidor: [
+    ['pyssel', [['fig',90,215,0.95,0,'marta'],['fig',170,215,0.9,0,'signe'],['fig',250,215,0.9,1,'noor'],['fig',330,215,0.9,1,'elin']], `Till sin födelsedag bjöd Märta in tre kompisar på pysselkalas. Hon hade dukat bordet med kartong, guldpapper, pärlor och lim. Hon hade till och med skrivit en instruktion på en stor affisch, steg för steg.`],
+    ['pyssel', [['fig',110,215,0.95,0,'marta'],['krona',200,163,1.2],['sax',260,163,1],['fig',320,215,0.9,1,'signe']], `– Först mäter ni runt huvudet med ett snöre, läste hon högt. Sedan klipper ni en kartongremsa som är lika lång och klipper uddar längs ena kanten. Till sist limmar ni ihop ändarna och dekorerar kronan.
+Det blev genast full aktivitet runt bordet.`],
+    ['vardagsrum', [['fig',90,215,0.95,0,'marta'],['krona',90,128,0.6],['fig',170,215,0.9,0,'signe'],['krona',170,135,0.55],['fig',250,215,0.9,1,'noor'],['krona',250,135,0.55]], `En timme senare hade alla en egen krona, och ingen var den andra lik.
+– Det roligaste med att pyssla är inte att bli klar, sa Märta. Det är att göra det tillsammans och se vad alla hittar på.`]
   ], fragor: [
-    ['h','Hur många barn kom till fotbollsdagen?','Över femtio','Fem','Tio'],
-    ['h','Vem fick pokalen för att ha varit snällast?','Hugo','Melvin','Yasmin'],
-    ['o','Vad betyder inkludera?','Att se till att alla får vara med','Att stänga ute någon','Att räkna mål']
+    ['h', 'Hur många kompisar bjöd Märta in?', 'Tre', 'En', 'Tjugo'],
+    ['h', 'Vad skulle man göra först?', 'Mäta runt huvudet med ett snöre', 'Limma ihop ändarna', 'Måla kartongen'],
+    ['o', 'Vad är en instruktion?', 'En beskrivning av hur man gör något, steg för steg', 'En sorts lim', 'En inbjudan till kalas']
   ]}
   ]
-},
-{
+},{
   id: 'flaskposten', niva: 'svar', titel: 'Flaskposten', ikon: '🗺️', farg: '#3fb39a',
   kort: 'Siri och Ali hittar en skattkarta i en flaska på stranden.',
   kapitel: [
