@@ -172,7 +172,23 @@ const LEVELS=[
   ['flat',350],['waves',3,220,45],['flat',100],['log',40,14],['flat',200],['ramp',180,50],['gap',160,10],['slope',240,40],['flat',150],['cp'],
   ['hill',420,110],['flat',100],['box',80,22],['flat',120],['stairs',5,55,12],['flat',250],['ramp',150,35],['gap',150,5],['slope',260,90],['flat',150],['cp'],
   ['slope',280,-120],['flat',200],['ramp',200,50],['gap',180,30],['slope',300,40],['log',40,14],['flat',90],['log',40,14],['flat',150],['cp'],
-  ['hill',380,90],['flat',300],['ramp',220,65],['gap',190,20],['slope',300,45],['flat',150],['goal']]}
+  ['hill',380,90],['flat',300],['ramp',220,65],['gap',190,20],['slope',300,45],['flat',150],['goal']]},
+ {id:'langhopp',name:'Långa hoppen',hint:'Gasa hela vägen upp på rampen och flyg långt! Håll hojen rak i luften.',par:13,ops:[
+  ['flat',500],['sign','Fart!'],['flat',250],['ramp',220,55],['gap',220,30],['slope',300,40],['flat',300],['cp'],
+  ['ramp',240,60],['gap',250,40],['slope',320,40],['flat',350],['cp'],
+  ['hill',300,40],['flat',300],['ramp',260,65],['gap',280,50],['slope',340,45],['flat',200],['goal']]},
+ {id:'dalen',name:'Djupa dalen',hint:'Hoppa ner i dalarna och upp på andra sidan. Luta framåt i nedförsbackarna.',par:14,ops:[
+  ['flat',400],['slope',300,-60],['flat',200],['ramp',160,30],['gap',200,120],['slope',300,60],['flat',200],['cp'],
+  ['hill',500,120],['flat',150],['ramp',180,40],['gap',220,140],['slope',320,60],['flat',250],['cp'],
+  ['slope',400,-160],['flat',250],['ramp',180,45],['gap',240,150],['slope',300,50],['flat',200],['goal']]},
+ {id:'dubbel',name:'Dubbelhoppen',hint:'Två hopp i rad! Landa mjukt så att du har fart kvar till nästa ramp.',par:17,ops:[
+  ['flat',500],['ramp',200,50],['gap',180,25],['slope',200,25],['flat',220],['ramp',200,50],['gap',190,25],['slope',260,40],['flat',250],['cp'],
+  ['waves',2,260,45],['flat',250],['ramp',220,55],['gap',210,30],['slope',220,25],['flat',220],['ramp',220,55],['gap',220,30],['slope',280,40],['flat',250],['cp'],
+  ['log',40,14],['flat',250],['ramp',230,60],['gap',240,35],['slope',300,45],['flat',200],['goal']]},
+ {id:'jatte',name:'Jättehoppet',hint:'Den största rampen av alla! Ta så mycket fart du kan och flyg över sjön.',par:19,ops:[
+  ['flat',600],['sign','Full fart!'],['flat',300],['ramp',260,70],['gap',300,60],['slope',360,50],['flat',350],['cp'],
+  ['hill',420,100],['flat',200],['stairs',4,60,12],['flat',350],['ramp',280,75],['gap',290,60],['slope',380,40],['flat',300],['cp'],
+  ['slope',300,-80],['flat',450],['ramp',300,80],['gap',300,70],['slope',400,50],['flat',200],['goal']]}
 ];
 
 function buildLevel(L){
@@ -205,7 +221,8 @@ function buildLevel(L){
 /* ---------- Fysik ----------
    Hojen är tre punkter (bakhjul, framhjul, förarens huvud) som hålls ihop av stänger.
    Hjulen är cirklar som rullar mot marken. Om huvudet nuddar marken blir det vurpa. */
-const PH={G:900,WR:15,HALF:28,EASYHALF:42,UP:44,BACK:6,HR:11,ENGINE:1150,MAXV:560,BRAKE:.09,REV:-140,LEAN:1700,DT:1/120,IT:8};
+const PH={G:800,WR:15,HALF:28,EASYHALF:42,UP:44,BACK:6,HR:11,ENGINE:1150,MAXV:580,BRAKE:.09,REV:-140,LEAN:1150,LEANRATE:4.5,DT:1/120,IT:8,
+  SK:300,SC:14,TRAVEL:9}; // SK/SC = fjäderns styvhet och dämpning, TRAVEL = hur långt fjädringen kan tryckas ihop
 
 function nearest(T,cx,cy){
   // Närmaste markpunkt: returnerar signerat avstånd s (negativt = inne i marken) och normal ut från marken.
@@ -239,11 +256,18 @@ function makeBike(T,x,half){
   const pR={x:mx-ux*half,y:my-uy*half},pF={x:mx+ux*half,y:my+uy*half};
   const pH={x:mx+nx*PH.UP-ux*PH.BACK,y:my+ny*PH.UP-uy*PH.BACK};
   const pts=[pR,pF,pH].map((p,i)=>({x:p.x,y:p.y,px:p.x,py:p.y,m:i===2?1.6:1}));
-  const L=[[0,1],[0,2],[1,2]].map(([a,b])=>({a,b,len:Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y)}));
-  return {p:pts,L,spin:[0,0],con:[null,null],air:0,half};
+  // stången mellan hjulen är stel, stängerna upp till föraren är fjädrar (dämpare)
+  const L=[[0,1],[0,2],[1,2]].map(([a,b])=>({a,b,len:Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y),spring:b===2}));
+  return {p:pts,L,spin:[0,0],con:[null,null],air:0,half,lean:0};
 }
 function stepBike(b,T,inp){
   const dt=PH.DT,dt2=dt*dt,[R,F,H]=b.p;
+  // fjädrar med dämpning mellan hjulen och föraren
+  for(const c of b.L){if(!c.spring)continue;
+    const A=b.p[c.a],B=b.p[c.b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1e-6,ux=dx/d,uy=dy/d;
+    const rv=((B.x-B.px)-(A.x-A.px))*ux+((B.y-B.py)-(A.y-A.py))*uy;
+    const f=-PH.SK*(d-c.len)-PH.SC*rv/dt; // positiv f trycker isär
+    A.x-=ux*f/A.m*dt2;A.y-=uy*f/A.m*dt2;B.x+=ux*f/B.m*dt2;B.y+=uy*f/B.m*dt2;}
   for(const q of b.p){const vx=(q.x-q.px)*.9993,vy=(q.y-q.py)*.9993;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+PH.G*dt2;}
   let ax=F.x-R.x,ay=F.y-R.y;const al=Math.hypot(ax,ay);ax/=al;ay/=al;
   const px=-ay,py=ax; // pekar "nedåt" från hojen
@@ -264,8 +288,10 @@ function stepBike(b,T,inp){
     q.x+=tx*acc*own*dt2;q.y+=ty*acc*own*dt2;
     if(own<1)for(const o of [F,H]){o.x+=tx*acc*(1-own)*dt2;o.y+=ty*acc*(1-own)*dt2;}
   }
-  if(inp.lean){
-    const k=inp.lean*PH.LEAN*dt2*(b.con[0]||b.con[1]?.8:1);
+  // lutningen byggs upp mjukt, så att vinkeln inte ändras för snabbt
+  b.lean+=((inp.lean||0)-b.lean)*Math.min(1,dt*PH.LEANRATE);
+  if(Math.abs(b.lean)>.01){
+    const k=b.lean*PH.LEAN*dt2*(b.con[0]||b.con[1]?.8:1);
     F.x+=px*k;F.y+=py*k;R.x-=px*k;R.y-=py*k;
     H.x+=ax*k*.4;H.y+=ay*k*.4;
   }
@@ -273,7 +299,9 @@ function stepBike(b,T,inp){
   for(let it=0;it<PH.IT;it++){
     for(const c of b.L){
       const A=b.p[c.a],B=b.p[c.b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1e-6;
-      const diff=(d-c.len)/d,wa=1/A.m,wb=1/B.m,sum=wa+wb;
+      let diff=(d-c.len)/d;
+      if(c.spring){const ex=d-c.len;if(Math.abs(ex)<=PH.TRAVEL)continue;diff=(ex-Math.sign(ex)*PH.TRAVEL)/d;} // fjädern slår i botten
+      const wa=1/A.m,wb=1/B.m,sum=wa+wb;
       A.x+=dx*diff*wa/sum;A.y+=dy*diff*wa/sum;B.x-=dx*diff*wb/sum;B.y-=dy*diff*wb/sum;
     }
     for(let w=0;w<2;w++){
@@ -454,7 +482,7 @@ function hillsLayer(off,par,base,amp,col,z){
 }
 function draw(dt){
   if(!W)resize();
-  const z=Math.max(.45,Math.min(1.4,Hh/430,W/560)); // zoom: hur många pixlar per världsenhet
+  const z=Math.max(.4,Math.min(1.25,Hh/500,W/650)); // zoom: hur många pixlar per världsenhet (lite utzoomat så att man ser långa hopp)
   // kamera
   const [R,F]=bike.p,mx=(R.x+F.x)/2,my=(R.y+F.y)/2,v=bikeVel(bike);
   const tx=mx+Math.max(-60,Math.min(170,v.x*.35))+W*.08/z,ty=my-40;
@@ -570,11 +598,19 @@ function drawBike(){
     if(easy){ // bokstav B/F som står upprätt mitt i hjulet (B = bak, F = fram)
       ctx.save();ctx.font='700 14px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.lineWidth=3;ctx.strokeStyle='#12324a';ctx.strokeText(w?'F':'B',q.x,q.y+1);ctx.fillStyle='#fff';ctx.fillText(w?'F':'B',q.x,q.y+1);ctx.restore();}}
-  ctx.save();ctx.translate(mx,my);ctx.rotate(a);
+  // kroppen (ram, tank och förare) följer förarpunkten, så att man ser fjädringen jobba
+  const ca=Math.cos(a),sa=Math.sin(a),ox=H.x-(ca*-PH.BACK-sa*-PH.UP),oy=H.y-(sa*-PH.BACK+ca*-PH.UP);
+  const loc=q=>({x:(q.x-ox)*ca+(q.y-oy)*sa,y:-(q.x-ox)*sa+(q.y-oy)*ca});
+  const lr=loc(R),lf=loc(F);
+  ctx.save();ctx.translate(ox,oy);ctx.rotate(a);
   // lokala koordinater: x framåt, negativt y uppåt
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#4b5d6b';ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(-hb,0);ctx.lineTo(-6,-14);ctx.lineTo(14,-12);ctx.moveTo(hb,0);ctx.lineTo(hb-10,-26);ctx.lineTo(18,-26);ctx.stroke(); // ram och gaffel
+  ctx.beginPath();ctx.moveTo(lr.x,lr.y);ctx.lineTo(-6,-14);ctx.lineTo(14,-12);ctx.moveTo(lf.x,lf.y);ctx.lineTo(hb-10,-26);ctx.lineTo(18,-26);ctx.stroke(); // svinge och gaffel
+  ctx.strokeStyle='#ffc21a';ctx.lineWidth=3; // fjädrarna
+  ctx.beginPath();const sp=(x0,y0,x1,y1)=>{for(let k=0;k<=6;k++){const t=k/6,o=(k%2?3:-3)*(k>0&&k<6?1:0);const nx=-(y1-y0),ny=x1-x0,nl=Math.hypot(nx,ny)||1;
+    const X=x0+(x1-x0)*t+nx/nl*o,Y=y0+(y1-y0)*t+ny/nl*o;k?ctx.lineTo(X,Y):ctx.moveTo(X,Y);}};
+  sp((lr.x*.5-3),lr.y*.5-7,-10,-15);sp(lf.x*.6+(hb-10)*.4,lf.y*.6-10,hb-10,-24);ctx.stroke();
   ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#12324a';ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(-16,-16);ctx.lineTo(4,-24);ctx.lineTo(18,-20);ctx.lineTo(14,-11);ctx.lineTo(-8,-10);ctx.closePath();ctx.fill();ctx.stroke(); // tank
   ctx.fillStyle='#12324a';ctx.beginPath();ctx.moveTo(-26,-14);ctx.lineTo(-8,-18);ctx.lineTo(-6,-13);ctx.lineTo(-24,-10);ctx.closePath();ctx.fill(); // sadel
