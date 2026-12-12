@@ -151,7 +151,7 @@ h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
     <div class="startrow">
       <button class="go" id="start" type="button">Kör! 🏁</button>
       <p class="help" id="howto">Kör tre varv. Plocka presenter 🎁 för att få en raket 🚀, såpa 🫧 eller en snöboll ❄️.
-      Kom först i mål! På datorn kör du med piltangenterna och använder saker med mellanslag.</p>
+      Kom först i mål! På datorn styr du med piltangenterna, gasar med ↑ eller mellanslag och använder saker med Shift eller E.</p>
     </div>
     <p class="help" id="loadErr">Spelet behöver internet första gången för att ladda 3D-bilden. Kolla anslutningen och ladda om sidan.</p>
   </div>
@@ -165,7 +165,7 @@ h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
   <div class="hud" id="msg"></div>
   <div class="hud" id="count"></div>
   <div class="hud" id="wrong">↩ Fel håll!</div>
-  <div class="hud" id="keys">← → styr · ↑ gas · ↓ broms · mellanslag: använd sak · Esc: paus</div>
+  <div class="hud" id="keys">← → styr · ↑ eller mellanslag: gas · ↓ broms · Shift eller E: använd sak · Esc: paus</div>
   <div class="ctrl" id="ctrlL">
     <button class="tb" data-k="left" type="button" aria-label="Sväng vänster">◀</button>
     <button class="tb" data-k="right" type="button" aria-label="Sväng höger">▶</button>
@@ -960,16 +960,19 @@ $('toMenu').onclick=avsluta;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&R&&R.fas!=='klart')paus(true);});
 
 /* ---------- Tangentbord ---------- */
-const KARTA={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+const KARTA={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',Space:'up',ArrowDown:'down',KeyS:'down'};
+const SAKTANGENT={ShiftLeft:1,ShiftRight:1,KeyE:1,Enter:1,NumpadEnter:1};
+const nedtryckta=new Set(); /* flera tangenter kan ge samma kommando, t.ex. ↑ och mellanslag */
+function uppdateraTangent(k){tangent[k]=[...nedtryckta].some(c=>KARTA[c]===k);}
 document.addEventListener('keydown',e=>{
   if(!R)return;
   if(e.code==='Escape'||e.code==='KeyP'){paus(!R.paus);e.preventDefault();return;}
   const k=KARTA[e.code];
-  if(k){tangent[k]=true;e.preventDefault();}
-  if(e.code==='Space'||e.code==='ShiftLeft'||e.code==='ShiftRight'){if(!e.repeat&&!R.paus&&R.fas!=='klart')sakTryck=true;if(R.fas!=='klart')e.preventDefault();}
+  if(k){nedtryckta.add(e.code);tangent[k]=true;e.preventDefault();}
+  if(SAKTANGENT[e.code]){if(!e.repeat&&!R.paus&&R.fas!=='klart')sakTryck=true;if(R.fas!=='klart')e.preventDefault();}
 });
-document.addEventListener('keyup',e=>{const k=KARTA[e.code];if(k)tangent[k]=false;});
-window.addEventListener('blur',()=>{for(const k in tangent)tangent[k]=false;});
+document.addEventListener('keyup',e=>{const k=KARTA[e.code];if(k){nedtryckta.delete(e.code);uppdateraTangent(k);}});
+window.addEventListener('blur',()=>{nedtryckta.clear();for(const k in tangent)tangent[k]=false;});
 
 /* ---------- Pekskärm ---------- */
 const harTouch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
