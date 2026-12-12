@@ -30,6 +30,8 @@ h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
 .tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
 .small-btn{min-height:44px; padding:6px 14px; border-radius:12px; border:3px solid var(--edge); background:var(--card); font-size:1rem; font-weight:600; box-shadow:0 3px 0 var(--shadow)}
 .small-btn[aria-pressed="false"]{opacity:.6}
+#easy{opacity:1}
+#easy[aria-pressed="true"]{background:#d9f5e3; border-color:#0d5a2e}
 .small-btn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow)}
 .levels{display:flex; flex-wrap:wrap; gap:8px}
 .lvl{min-width:56px; min-height:56px; padding:4px 8px; border-radius:14px; border:3px solid var(--edge); background:var(--card); font-weight:700; font-size:1.15rem; line-height:1.1; box-shadow:0 3px 0 var(--shadow)}
@@ -90,6 +92,7 @@ kbd{font-family:inherit; font-weight:600; background:var(--card); border:2px sol
       <h1>Hojhoppet <small id="lvlname"></small></h1>
     </div>
     <div class="tools" id="tools">
+      <button class="small-btn" id="easy" type="button" aria-pressed="false" title="Lätt läge: längre hoj med färgade hjul">Nivå: Normal</button>
       <button class="small-btn" id="speak" type="button">Läs upp</button>
       <button class="small-btn" id="snd" type="button" aria-pressed="true">Ljud på</button>
       <button class="small-btn" id="restart" type="button">Börja om</button>
@@ -202,7 +205,7 @@ function buildLevel(L){
 /* ---------- Fysik ----------
    Hojen är tre punkter (bakhjul, framhjul, förarens huvud) som hålls ihop av stänger.
    Hjulen är cirklar som rullar mot marken. Om huvudet nuddar marken blir det vurpa. */
-const PH={G:900,WR:15,HALF:28,UP:44,BACK:6,HR:11,ENGINE:1150,MAXV:560,BRAKE:.09,REV:-140,LEAN:1700,DT:1/120,IT:8};
+const PH={G:900,WR:15,HALF:28,EASYHALF:42,UP:44,BACK:6,HR:11,ENGINE:1150,MAXV:560,BRAKE:.09,REV:-140,LEAN:1700,DT:1/120,IT:8};
 
 function nearest(T,cx,cy){
   // Närmaste markpunkt: returnerar signerat avstånd s (negativt = inne i marken) och normal ut från marken.
@@ -228,15 +231,16 @@ function groundY(T,x){
     if(a.x<=x&&b.x>=x){const t=(x-a.x)/(b.x-a.x);y=Math.min(y,a.y+t*(b.y-a.y));}}
   return y;
 }
-function makeBike(T,x){
-  const yr=groundY(T,x-PH.HALF)-PH.WR-1,yf=groundY(T,x+PH.HALF)-PH.WR-1;
-  const dx=2*PH.HALF,dy=yf-yr,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
+function makeBike(T,x,half){
+  half=half||PH.HALF; // halva hjulavståndet; lätt läge har längre hoj med hjulen längre isär
+  const yr=groundY(T,x-half)-PH.WR-1,yf=groundY(T,x+half)-PH.WR-1;
+  const dx=2*half,dy=yf-yr,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
   const mx=x,my=(yr+yf)/2,nx=uy,ny=-ux; // nx,ny pekar uppåt från hojen
-  const pR={x:mx-ux*PH.HALF,y:my-uy*PH.HALF},pF={x:mx+ux*PH.HALF,y:my+uy*PH.HALF};
+  const pR={x:mx-ux*half,y:my-uy*half},pF={x:mx+ux*half,y:my+uy*half};
   const pH={x:mx+nx*PH.UP-ux*PH.BACK,y:my+ny*PH.UP-uy*PH.BACK};
   const pts=[pR,pF,pH].map((p,i)=>({x:p.x,y:p.y,px:p.x,py:p.y,m:i===2?1.6:1}));
   const L=[[0,1],[0,2],[1,2]].map(([a,b])=>({a,b,len:Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y)}));
-  return {p:pts,L,spin:[0,0],con:[null,null],air:0};
+  return {p:pts,L,spin:[0,0],con:[null,null],air:0,half};
 }
 function stepBike(b,T,inp){
   const dt=PH.DT,dt2=dt*dt,[R,F,H]=b.p;
@@ -305,6 +309,9 @@ const KEY='hojhoppet-v1';
 const cv=$('cv'),ctx=cv.getContext('2d');
 let saved={};
 try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){saved={};}
+let easy=false;
+try{easy=localStorage.getItem('hojhoppet-latt')==='1';}catch(e){}
+const half=()=>easy?PH.EASYHALF:PH.HALF;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
 
 let cur=0,T=null,bike=null,state='ready',simT=0,acc=0,last=0,cpIdx=-1,crashT=0,crashMsg='',flash=0;
@@ -374,7 +381,7 @@ function loadLevel(i){
 }
 function reset(){
   cpIdx=-1;simT=0;acc=0;state='ready';crashT=0;flash=0;
-  bike=makeBike(T,T.start+40);startX=T.start+40;
+  bike=makeBike(T,T.start+40,half());startX=T.start+40;
   cam.x=bike.p[0].x+150;cam.y=bike.p[0].y-60;
   $('win').hidden=true;$('ready').hidden=false;
 }
@@ -384,7 +391,7 @@ function go(){
 }
 function respawn(){
   const x=cpIdx>=0?T.cps[cpIdx]:startX;
-  bike=makeBike(T,x+40);state='run';
+  bike=makeBike(T,x+40,half());state='run';
 }
 function finish(){
   state='win';engine(false);
@@ -519,6 +526,17 @@ function draw(dt){
   pill(pxs-8,14,pw+16,26);ctx.fillStyle='#d6e8f5';ctx.fillRect(pxs,24,pw,6);ctx.fillStyle='#ff7a3d';ctx.fillRect(pxs,24,pw*prog,6);
   ctx.fillStyle='#22a152';for(const c of T.cps){ctx.fillRect(pxs+pw*(c-startX)/(T.goal-startX)-1.5,20,3,14);}
   ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('🏁',pxs+pw+2,27);ctx.fillText('🏍️',pxs+pw*prog,27);
+  if(easy){ // lätt läge: visar vilka hjul som nuddar marken och hur hojen lutar
+    const bx=10,by=50;pill(bx,by,150,34);
+    ctx.font='700 15px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    const ang=bikeAngle(bike);
+    ctx.save();ctx.translate(bx+75,by+19);ctx.rotate(ang);
+    ctx.strokeStyle='#4b5d6b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(30,0);ctx.stroke();
+    for(let w=0;w<2;w++){const on=!!bike.con[w],x=w?30:-30;
+      ctx.fillStyle=on?WCOL[w]:'#fff';ctx.strokeStyle=WCOL[w];ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,0,9,0,7);ctx.fill();ctx.stroke();}
+    ctx.restore();
+    ctx.fillStyle='#12324a';ctx.fillText('B',bx+17,by+17);ctx.fillText('F',bx+133,by+17);
+  }
   if(state==='crash'||flash>0){
     const msg=state==='crash'?crashMsg:'Kontroll!';
     ctx.font='700 '+Math.round(Math.min(44,W/12))+'px Fredoka, sans-serif';ctx.textAlign='center';
@@ -535,20 +553,28 @@ function checker(x,y,goal){
   if(goal){ctx.fillStyle='#ffd23f';ctx.strokeStyle='#12324a';ctx.lineWidth=3;ctx.fillRect(x+6,y-78,72,26);ctx.strokeRect(x+6,y-78,72,26);
     ctx.fillStyle='#12324a';ctx.font='700 18px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('MÅL',x+42,y-64);}
 }
+const WCOL=['#1f8fe0','#ff7a3d']; // lätt läge: bakhjul blått, framhjul orange
 function drawBike(){
-  const [R,F,H]=bike.p,a=bikeAngle(bike),mx=(R.x+F.x)/2,my=(R.y+F.y)/2;
+  const [R,F,H]=bike.p,a=bikeAngle(bike),mx=(R.x+F.x)/2,my=(R.y+F.y)/2,hb=bike.half||PH.HALF;
+  // lätt läge: lysande fläck under hjulet när det nuddar marken
+  if(easy)for(let w=0;w<2;w++){const c=bike.con[w];if(!c)continue;const q=bike.p[w];
+    ctx.fillStyle=w?'rgba(255,122,61,.45)':'rgba(31,143,224,.45)';
+    ctx.beginPath();ctx.ellipse(q.x-c.nx*PH.WR,q.y-c.ny*PH.WR,13,5,Math.atan2(c.ny,c.nx)+Math.PI/2,0,7);ctx.fill();}
   // hjul
   for(let w=0;w<2;w++){const q=bike.p[w];
     ctx.save();ctx.translate(q.x,q.y);ctx.rotate(bike.spin[w]);
     ctx.fillStyle='#233847';ctx.beginPath();ctx.arc(0,0,PH.WR,0,7);ctx.fill();
-    ctx.fillStyle='#dfe9f1';ctx.beginPath();ctx.arc(0,0,PH.WR-5,0,7);ctx.fill();
-    ctx.strokeStyle='#7d93a4';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<5;k++){const t=k*Math.PI*2/5;ctx.moveTo(0,0);ctx.lineTo(Math.cos(t)*(PH.WR-5),Math.sin(t)*(PH.WR-5));}ctx.stroke();
-    ctx.fillStyle='#233847';ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();ctx.restore();}
+    ctx.fillStyle=easy?WCOL[w]:'#dfe9f1';ctx.beginPath();ctx.arc(0,0,PH.WR-5,0,7);ctx.fill();
+    ctx.strokeStyle=easy?'rgba(255,255,255,.35)':'#7d93a4';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<5;k++){const t=k*Math.PI*2/5;ctx.moveTo(0,0);ctx.lineTo(Math.cos(t)*(PH.WR-5),Math.sin(t)*(PH.WR-5));}ctx.stroke();
+    ctx.fillStyle='#233847';ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fill();ctx.restore();
+    if(easy){ // bokstav B/F som står upprätt mitt i hjulet (B = bak, F = fram)
+      ctx.save();ctx.font='700 14px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.lineWidth=3;ctx.strokeStyle='#12324a';ctx.strokeText(w?'F':'B',q.x,q.y+1);ctx.fillStyle='#fff';ctx.fillText(w?'F':'B',q.x,q.y+1);ctx.restore();}}
   ctx.save();ctx.translate(mx,my);ctx.rotate(a);
   // lokala koordinater: x framåt, negativt y uppåt
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#4b5d6b';ctx.lineWidth=4;
-  ctx.beginPath();ctx.moveTo(-28,0);ctx.lineTo(-6,-14);ctx.lineTo(14,-12);ctx.moveTo(28,0);ctx.lineTo(18,-26);ctx.stroke(); // ram och gaffel
+  ctx.beginPath();ctx.moveTo(-hb,0);ctx.lineTo(-6,-14);ctx.lineTo(14,-12);ctx.moveTo(hb,0);ctx.lineTo(hb-10,-26);ctx.lineTo(18,-26);ctx.stroke(); // ram och gaffel
   ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#12324a';ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(-16,-16);ctx.lineTo(4,-24);ctx.lineTo(18,-20);ctx.lineTo(14,-11);ctx.lineTo(-8,-10);ctx.closePath();ctx.fill();ctx.stroke(); // tank
   ctx.fillStyle='#12324a';ctx.beginPath();ctx.moveTo(-26,-14);ctx.lineTo(-8,-18);ctx.lineTo(-6,-13);ctx.lineTo(-24,-10);ctx.closePath();ctx.fill(); // sadel
@@ -595,6 +621,12 @@ $('rgo').onclick=go;
 $('restart').onclick=function(){reset();this.blur();};
 $('wagain').onclick=reset;
 $('wnext').onclick=()=>loadLevel(Math.min(cur+1,LEVELS.length-1));
+function showEasy(){const b=$('easy');b.textContent=easy?'Nivå: Lätt':'Nivå: Normal';b.setAttribute('aria-pressed',String(easy));}
+$('easy').onclick=function(){
+  easy=!easy;try{localStorage.setItem('hojhoppet-latt',easy?'1':'0');}catch(e){}
+  showEasy();this.blur();reset();
+};
+showEasy();
 $('snd').onclick=function(){sound=!sound;this.setAttribute('aria-pressed',String(sound));this.textContent=sound?'Ljud på':'Ljud av';if(!sound)engine(false);this.blur();};
 const sp=$('speak');
 if(!('speechSynthesis' in window))sp.hidden=true;
