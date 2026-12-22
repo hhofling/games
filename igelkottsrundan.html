@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3b64f">
+<title>Igelkottsrundan</title>
+<meta name="claude:search" content="Igelkottsrundan är ett labyrintspel på svenska där en igelkott plockar lingon mellan häckar och jagas av robotgräsklippare. Ät en blå svamp för att rulla ihop dig och välta klipparna, eller göm dig bland löv. Varje trädgård slumpas fram. Arkadspel för barn i tecknad stil.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f3b64f;--ink:#46301a;--card:#fff6df;--edge:#5a3a22;--accent:#c2352f;--veil:rgba(62,40,20,.88)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+main{max-width:760px;margin:auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-size:2rem;line-height:1.05;font-weight:700}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:3px solid var(--edge);background:var(--card);padding:4px 14px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+dl div{background:var(--card);border-radius:12px;padding:5px 10px}
+dt{font-size:14px}dd{margin:0;font-size:1.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stage{position:relative;justify-self:center;width:min(100%,calc(68svh*456/456));container-type:inline-size}
+canvas{display:block;width:100%;aspect-ratio:456/456;border:5px solid var(--edge);border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ov{position:absolute;inset:5px;border-radius:15px;background:var(--veil);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px;overflow:auto}
+#ov h2{margin:0;font-size:clamp(1.3rem,7cqw,2.1rem);line-height:1.05}
+#ov p{margin:0;max-width:40ch;font-size:clamp(.9rem,4cqw,1.05rem);line-height:1.3}
+#lv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#lv button{border-color:#fff;background:transparent;color:#fff;padding:2px 12px}
+#lv button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#go{background:var(--accent);border-color:#fff;color:#fff;font-size:1.2rem;padding:4px 26px}
+.msg{margin:0;min-height:1.4em;text-align:center;font-weight:600}
+.help{margin:0;text-align:center}
+#pad{display:none;gap:8px}
+#pad button{min-height:62px;font-size:1.05rem;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
+#pad button:active{background:var(--accent);color:#fff}
+.touch{display:none}
+@media(pointer:coarse){#pad{display:grid}.touch{display:block}.keys{display:none}}
+@media(max-width:560px){#ov{gap:7px;padding:6px}#lv{gap:4px}#lv button{padding:2px 8px;font-size:15px}dl{gap:5px}dl div{padding:4px 7px}h1{font-size:1.6rem;line-height:38px}nav{gap:5px}nav button{padding:4px 8px;font-size:15px}}
+#pad{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,280px);justify-self:center}#pad .up{grid-column:2}#pad .left{grid-column:1;grid-row:2}#pad .down{grid-column:2;grid-row:2}#pad .right{grid-column:3;grid-row:2}#pad button{min-height:54px}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<script src="pwa.js" defer></script>
+</head><body><main>
+<header><h1>Igelkottsrundan</h1><nav id="tools">
+<button id="pause" disabled>Paus</button><button id="say">Läs upp</button><button id="snd">Ljud på</button></nav></header>
+<dl><div><dt>Poäng</dt><dd id="sScore">0</dd></div><div><dt>Liv</dt><dd id="sLives">0</dd></div><div><dt>Lingon</dt><dd id="sLeft">0</dd></div><div><dt>Rekord</dt><dd id="sBest">0</dd></div></dl>
+<div class="stage"><canvas id="cv" aria-label="Spelplan"></canvas>
+<div id="ov"><h2 id="ovT">Igelkottsrundan</h2><p id="ovP">Plocka alla lingon i trädgården och akta dig för robotgräsklipparna. Blå svampar gör dig till en rullande boll som välter dem.</p><div id="lv" role="group" aria-label="Svårighet"></div><button id="go">Starta</button></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div id="pad"><button data-a="up" class="up">▲</button><button data-a="left" class="left">◀</button><button data-a="down" class="down">▼</button><button data-a="right" class="right">▶</button></div>
+<p class="help keys">Styr med piltangenterna eller WASD. Lövhögar gömmer dig en liten stund. P pausar.</p><p class="help touch">Svep på trädgården eller använd pilarna. Lövhögar gömmer dig en liten stund.</p>
+</main>
+<script src="spelhornan.js"></script>
+<script>if(window.Spelhornan)Spelhornan.knapp(document.getElementById('tools'));</script>
+<script>
+/* ---------- Gemensamt skal: meny, paus, ljud, tangenter, rekord ---------- */
+const $=id=>document.getElementById(id),W=456,H=456,KEY='igelkottsrundan-v1';
+const cv=$('cv'),g=cv.getContext('2d');cv.width=W*2;cv.height=H*2;g.scale(2,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let save={d:0,best:{},snd:true};
+try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let state='menu',held=new Set(),clock=0,parts=[],msgT=0;
+
+let ac=null;
+function beep(f,dur=.1,type='sine',to=f,delay=0){
+  if(!save.snd||!ac)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+const tune=(...n)=>n.forEach((f,i)=>beep(f,.16,'triangle',f,i*.11));
+function say(t){$('msg').textContent=t;msgT=3}
+const set=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
+
+function showOv(t,p,b){$('ovT').textContent=t;$('ovP').textContent=p;$('go').textContent=b;$('ov').hidden=false;$('lv').hidden=state==='paused';$('pause').disabled=state!=='paused';$('pause').textContent=state==='paused'?'Fortsätt':'Paus'}
+function play(){state='play';$('ov').hidden=true;$('pause').disabled=false;$('pause').textContent='Paus';held.clear();document.activeElement?.blur()}
+function pause(){if(state==='play'){state='paused';showOv('Paus','Ta en vilostund. Spelet väntar på dig.','Fortsätt')}else if(state==='paused')play()}
+function gameOver(t,p){state='over';showOv(t,p,'Spela igen');$('go').focus({preventScroll:true})}
+function record(score){const old=save.best[save.d]||0;if(score>old){save.best[save.d]=score;store();return ' Nytt rekord!'}return ''}
+
+/* Gemensam topplista (spelhornan.js) */
+function rapport(poang,extra=''){if(window.Spelhornan&&poang>0)Spelhornan.rapportera(KEY.slice(0,-3),LEVELS[save.d].id,{poang,namn:LEVELS[save.d].name+extra})}
+
+function drawLevels(){
+  $('lv').innerHTML=LEVELS.map((l,i)=>`<button id="lv${i}" aria-pressed="${i===save.d}">${l.name}</button>`).join('');
+  LEVELS.forEach((l,i)=>$('lv'+i).onclick=()=>{save.d=i;store();drawLevels();$('lv'+i).focus();onLevel()});
+}
+$('go').onclick=()=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  if(state==='paused')return play();
+  parts=[];newGame();play();
+};
+$('pause').onclick=pause;
+const sndText=()=>$('snd').textContent=save.snd?'Ljud på':'Ljud av';sndText();
+$('snd').onclick=e=>{save.snd=!save.snd;store();sndText();e.currentTarget.blur()};
+if(!('speechSynthesis' in window))$('say').hidden=true;
+$('say').onclick=e=>{
+  e.currentTarget.blur();const s=speechSynthesis;if(s.speaking)return s.cancel();
+  const help=[...document.querySelectorAll('.help')].find(x=>x.offsetParent);
+  const u=new SpeechSynthesisUtterance(($('ov').hidden?'':$('ovT').textContent+'. '+$('ovP').textContent+' ')+help.textContent);u.lang='sv-SE';u.rate=.95;s.speak(u);
+};
+function press(a){held.add(a);if(state==='play')onPress(a)}
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)pause();return}
+  const a=KEYS[e.code];if(!a||state!=='play')return;
+  e.preventDefault();if(!e.repeat)press(a);
+});
+addEventListener('keyup',e=>{const a=KEYS[e.code];if(a)held.delete(a)});
+addEventListener('blur',()=>{held.clear();if(state==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+document.querySelectorAll('#pad button').forEach(b=>{
+  b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>held.delete(b.dataset.a);
+  b.oncontextmenu=e=>e.preventDefault();
+});
+
+/* Små ritverktyg */
+function dot(x,y,r,c,ry=r,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,ry,rot,0,TAU);g.fill()}
+function box(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+function text(s,x,y,size,c){g.font=`700 ${size}px Fredoka,sans-serif`;g.textAlign='center';g.fillStyle=c;g.fillText(s,x,y)}
+function burst(x,y,c,n=8,v=90){for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:rnd(2,5),c,t:.5,m:.5})}}
+function floatText(x,y,s,c='#fff'){parts.push({x,y,vx:0,vy:-35,s,c,t:1,m:1})}
+function stepParts(dt){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}parts=parts.filter(p=>p.t>0)}
+function drawParts(){for(const p of parts){g.globalAlpha=clamp(p.t/p.m*1.5,0,1);p.s?text(p.s,p.x,p.y,17,p.c):dot(p.x,p.y,p.r,p.c)}g.globalAlpha=1}
+
+let last=0,acc=0;const STEP=1/60;
+function frame(t){
+  acc+=Math.min(.1,(t-last)/1000||0);last=t;
+  while(acc>=STEP){acc-=STEP;clock+=STEP;if(state==='play'){update(STEP);stepParts(STEP);if(msgT>0&&(msgT-=STEP)<=0)$('msg').textContent=''}}
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- Själva spelet ---------- */
+const LEVELS=[
+  {id:'easy',name:'Lätt',lives:5,mowers:2,speed:3.1,roll:9},
+  {id:'medium',name:'Medel',lives:3,mowers:3,speed:4.1,roll:7},
+  {id:'hard',name:'Svår',lives:3,mowers:4,speed:4.8,roll:5.5}
+];
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
+const DIR={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},DIRS=Object.values(DIR);
+const T=24,N=19,CELLS=9,PACE=5.4;
+const GARDENS=[
+  {hedge:'#2f7d46',top:'#58ab5c',path:'#f1dfb4',spot:'#e2ca94',flower:'#ff9ec0'},
+  {hedge:'#1f6d68',top:'#45a096',path:'#e9e2cf',spot:'#d6cbb0',flower:'#fff2a8'},
+  {hedge:'#9a4a1e',top:'#d9812f',path:'#f5e3bd',spot:'#e6c98c',flower:'#ffd84f'},
+  {hedge:'#5c6f94',top:'#eef5fb',path:'#d5e2ee',spot:'#bfd0e0',flower:'#9fc3e6'}
+];
+const COLORS=[['#e0483e','#a52a22'],['#2f7fd0','#1c5796'],['#8a56c9','#5d3396'],['#f08a1d','#b05d08']];
+let L,garden,grid,items,left,hero,mowers,lives,score,rollT,hideT,combo,fruit,fruitT,want,readyT,wave,bg=document.createElement('canvas');
+bg.width=W*2;bg.height=H*2;
+const key=(x,y)=>y*N+x,open=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&grid[key(x,y)];
+
+/* Varje trädgård slumpas fram: vänster halva byggs, speglas, och återvändsgränder öppnas. */
+function makeMaze(){
+  grid=new Array(N*N).fill(false);const mid=(CELLS-1)/2;
+  const cut=(x,y)=>{grid[key(x,y)]=true;grid[key(N-1-x,y)]=true};
+  const seen=new Set();
+  (function dig(cx,cy){
+    seen.add(cx+','+cy);cut(cx*2+1,cy*2+1);
+    for(const[dx,dy]of DIRS.slice().sort(()=>Math.random()-.5)){const x=cx+dx,y=cy+dy;
+      if(x<0||y<0||x>mid||y>=CELLS||seen.has(x+','+y))continue;cut(cx*2+1+dx,cy*2+1+dy);dig(x,y)}
+  })(mid,CELLS-1);
+  for(let y=0;y<CELLS;y++)for(let x=0;x<=mid;x++){
+    const X=x*2+1,Y=y*2+1;
+    for(;;){
+      if(DIRS.filter(([a,b])=>open(X+a,Y+b)).length>=2)break;
+      const c=DIRS.filter(([a,b])=>!open(X+a,Y+b)&&X+a>0&&X+a<N-1&&Y+b>0&&Y+b<N-1);
+      const[a,b]=pick(c);cut(X+a,Y+b);
+    }
+  }
+}
+function onLevel(){set('sBest',save.best[save.d]||0)}
+function newGame(){L=LEVELS[save.d];garden=0;score=0;lives=L.lives;startGarden()}
+function startGarden(){
+  makeMaze();items=new Map();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(open(x,y))items.set(key(x,y),'berry');
+  for(const[x,y]of[[1,3],[N-2,3],[1,N-4],[N-2,N-4]])items.set(key(x,y),'shroom');
+  for(const[x,y]of[[5,9],[N-6,9]])items.set(key(x,y),'leaf');
+  items.delete(key(9,N-2));fruit=null;fruitT=14;count();place();paint();
+  if(state==='play')say('Trädgård '+(garden+1));hud();
+}
+const count=()=>left=[...items.values()].filter(v=>v==='berry').length;
+function place(){
+  hero={x:9,y:N-2,dx:0,dy:0,p:0,face:1};want=null;rollT=hideT=0;combo=0;readyT=1.2;wave=0;
+  mowers=Array.from({length:L.mowers},(_,i)=>({x:[9,7,11,9][i],y:[1,1,1,3][i],dx:0,dy:0,p:0,i,tip:0,a:Math.PI/2}));
+}
+function hud(){set('sScore',score);set('sLives',lives);set('sLeft',left)}
+function onPress(a){want=DIR[a]}
+let sw=null;
+cv.onpointerdown=e=>{sw=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!sw)return;const x=e.clientX-sw[0],y=e.clientY-sw[1];if(Math.hypot(x,y)<18)return;want=Math.abs(x)>Math.abs(y)?[Math.sign(x),0]:[0,Math.sign(y)];sw=[e.clientX,e.clientY]};
+cv.onpointerup=cv.onpointercancel=()=>sw=null;
+
+/* Alla går från ruta till ruta. choose() bestämmer riktning mitt i en ruta. */
+function walk(e,dist,choose){
+  if(!e.dx&&!e.dy)choose(e);
+  if(!e.dx&&!e.dy)return;
+  e.p+=dist;while(e.p>=1){e.p-=1;e.x+=e.dx;e.y+=e.dy;choose(e);if(!e.dx&&!e.dy){e.p=0;break}}
+}
+const px=e=>(e.x+e.dx*e.p+.5)*T,py=e=>(e.y+e.dy*e.p+.5)*T;
+function heroTurn(e){
+  take(e.x,e.y);
+  if(want&&open(e.x+want[0],e.y+want[1]))[e.dx,e.dy]=want;
+  else if(!open(e.x+e.dx,e.y+e.dy))e.dx=e.dy=0;
+}
+function take(x,y){
+  const k=key(x,y),v=items.get(k);
+  if(fruit&&fruit.x===x&&fruit.y===y){score+=300;floatText(px(fruit),py(fruit)-10,'+300','#8c1f2c');fruit=null;tune(660,880,1100)}
+  if(!v)return;items.delete(k);
+  if(v==='berry'){score+=10;left--;beep(left%2?430:510,.06,'triangle')}
+  if(v==='shroom'){score+=50;rollT=L.roll;combo=0;say('Rulla! Nu kan du välta klipparna.');beep(300,.35,'triangle',900)}
+  if(v==='leaf'){hideT=4;say('Du är gömd bland löven.');beep(500,.3,'sine',250)}
+}
+function mowerTurn(m){
+  let o=DIRS.filter(([a,b])=>open(m.x+a,m.y+b)&&!(a===-m.dx&&b===-m.dy&&(m.dx||m.dy)));
+  if(!o.length)o=DIRS.filter(([a,b])=>open(m.x+a,m.y+b));
+  const d=([a,b],x,y)=>Math.hypot(m.x+a-x,m.y+b-y),dist=Math.hypot(m.x-hero.x,m.y-hero.y);
+  let go;
+  if(rollT>0)go=o.sort((a,b)=>d(b,hero.x,hero.y)-d(a,hero.x,hero.y))[0];
+  else if(hideT>0||wave%24>18||m.i===2&&Math.random()<.6||m.i===1&&dist>7&&Math.random()<.7||Math.random()<.1)go=pick(o);
+  else{const f=m.i===3?3:0,x=hero.x+hero.dx*f,y=hero.y+hero.dy*f;go=o.sort((a,b)=>d(a,x,y)-d(b,x,y))[0]}
+  [m.dx,m.dy]=go;
+}
+function update(dt){
+  if(readyT>0){readyT-=dt;return}
+  wave+=dt;rollT=Math.max(0,rollT-dt);hideT=Math.max(0,hideT-dt);
+  if(want&&(hero.dx||hero.dy)&&want[0]===-hero.dx&&want[1]===-hero.dy){hero.x+=hero.dx;hero.y+=hero.dy;hero.p=1-hero.p;hero.dx*=-1;hero.dy*=-1}
+  walk(hero,PACE*(rollT>0?1.15:1)*dt,heroTurn);if(hero.dx)hero.face=hero.dx;
+  if(fruit){if((fruit.t-=dt)<0)fruit=null}else if((fruitT-=dt)<0){fruitT=22;fruit={x:9,y:9,dx:0,dy:0,p:0,t:9};if(!open(9,9))fruit=null}
+  const v=(L.speed+Math.min(garden*.15,1))*(rollT>0?.6:1);
+  for(const m of mowers){
+    if(m.tip>0){m.tip-=dt;continue}
+    walk(m,v*dt,mowerTurn);
+    const a=Math.atan2(m.dy,m.dx);m.a+=Math.atan2(Math.sin(a-m.a),Math.cos(a-m.a))*Math.min(1,dt*14);
+    if(Math.hypot(px(m)-px(hero),py(m)-py(hero))<T*.72){
+      if(rollT>0){m.tip=6;combo++;const s=combo*200;score+=s;floatText(px(m),py(m)-12,'+'+s,'#8c1f2c');burst(px(m),py(m),'#ffd84f',12);beep(180,.3,'square',500)}
+      else if(hideT<=0){crash();return}
+    }
+  }
+  if(!left){garden++;score+=500;tune(523,659,784,1046);if(garden%3===0)lives++;startGarden()}
+  hud();
+}
+function crash(){
+  lives--;burst(px(hero),py(hero),'#8a5a35',16,130);beep(300,.45,'sawtooth',80);hud();
+  if(lives<=0){const r=record(score);onLevel();gameOver('Igelkotten går och sover',`Du kom till trädgård ${garden+1} och fick ${score} poäng.${r}`);rapport(score);return}
+  place();say('Hoppsan! Igelkotten börjar om från grinden.');
+}
+
+/* ---- Bild ---- */
+function paint(){
+  const c=bg.getContext('2d'),G=GARDENS[garden%GARDENS.length];c.setTransform(2,0,0,2,0,0);
+  c.fillStyle=G.path;c.fillRect(0,0,W,H);c.fillStyle=G.spot;for(let i=0;i<420;i++){c.beginPath();c.arc(rnd(0,W),rnd(0,H),rnd(.8,2),0,TAU);c.fill()}
+  const hedge=(off,col,r,grow)=>{c.fillStyle=c.strokeStyle=col;c.lineCap='round';c.lineWidth=2*r;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!open(x,y)){const X=(x+.5)*T,Y=(y+.5)*T+off;
+      c.beginPath();c.arc(X,Y,r,0,TAU);c.fill();
+      if(x<N-1&&!open(x+1,y)){c.beginPath();c.moveTo(X,Y);c.lineTo(X+T,Y);c.stroke()}
+      if(y<N-1&&!open(x,y+1)){c.beginPath();c.moveTo(X,Y);c.lineTo(X,Y+T);c.stroke()}}};
+  hedge(5,'rgba(60,40,10,.2)',10);hedge(1,G.hedge,10);hedge(-2,G.top,7.5);
+  c.strokeStyle=G.hedge;c.lineWidth=8;c.strokeRect(0,0,W,H);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!open(x,y)){
+    for(let i=0;i<3;i++){c.fillStyle='rgba(255,255,255,.2)';c.beginPath();c.arc((x+rnd(.25,.75))*T,(y+rnd(.15,.65))*T,rnd(1,2.4),0,TAU);c.fill()}
+    if(Math.random()<.13){const X=(x+.5)*T,Y=(y+.4)*T;c.fillStyle=G.flower;for(let k=0;k<5;k++){c.beginPath();c.arc(X+Math.cos(k*1.257)*3,Y+Math.sin(k*1.257)*3,2.2,0,TAU);c.fill()}c.fillStyle='#fff';c.beginPath();c.arc(X,Y,1.7,0,TAU);c.fill()}
+  }
+}
+function drawItem(k,v){
+  const x=(k%N+.5)*T,y=(Math.floor(k/N)+.5)*T;
+  if(v==='berry'){dot(x,y+1,3.7,'#a3172a');dot(x,y,3.6,'#de2f3f');dot(x-1.2,y-1.2,1,'#ffc4c4')}
+  if(v==='shroom'){const s=1+Math.sin(clock*4)*.08;g.save();g.translate(x,y);g.scale(s,s);box(-3.5,-1,7,9,3,'#fff6df');g.fillStyle='#2f7fd0';g.beginPath();g.arc(0,0,9.5,Math.PI,0);g.closePath();g.fill();dot(-4,-4,1.8,'#fff');dot(2,-6,1.6,'#fff');dot(5,-2.5,1.5,'#fff');g.restore()}
+  if(v==='leaf')for(const[a,b,c,r]of[[-5,3,'#d9812f',.4],[5,3,'#c2502a',-.5],[0,-3,'#efb03a',1],[0,4,'#a8641f',0]])dot(x+a,y+b,7,c,4.2,r);
+}
+function drawHero(){
+  const x=px(hero),y=py(hero);g.save();g.translate(x,y);dot(1,8,10,'rgba(60,40,10,.25)',4);
+  if(rollT>0){
+    if(rollT<1.6&&Math.floor(clock*9)%2)g.globalAlpha=.6;
+    g.rotate(clock*13*hero.face);spikes(12,'#5a3a22',0,TAU,18);dot(0,0,8.5,'#8a5a35');line('#d8ab78',2.5,-3,-3,2,-4,4,1);
+  }else{
+    if(hero.dy)g.rotate(hero.dy*hero.face*.45);g.scale(hero.face,1);
+    const w=hero.dx||hero.dy?Math.sin(clock*20)*2.5:0;
+    line('#5a3a22',3,-4,6,-4+w,9);line('#5a3a22',3,4,6,4-w,9);
+    dot(4,2,8,'#e8c190',6.5);g.fillStyle='#e8c190';g.beginPath();g.moveTo(8,-3);g.lineTo(15,2.5);g.lineTo(7,7);g.fill();
+    spikes(12.5,'#5a3a22',2.2,5.4,12);dot(-2,-1,8.5,'#8a5a35',7.6);
+    dot(14.5,2.5,2,'#2b1a10');dot(7.5,-.5,2.7,'#fff');dot(8.2,-.3,1.5,'#2b1a10');
+  }
+  g.restore();
+  if(hideT>0&&!(hideT<1.2&&Math.floor(clock*9)%2))for(const[a,b,c,r]of[[-6,-6,'#d9812f',.5],[3,-9,'#efb03a',-.4],[-9,2,'#c2502a',1.2],[0,-2,'#a8641f',.1]])dot(x+a,y+b,7,c,4,r);
+}
+function spikes(r,c,a,b,n){g.fillStyle=c;g.beginPath();for(let i=0;i<=n*2;i++){const t=a+(b-a)*i/(n*2),R=i%2?r*.72:r;g.lineTo(Math.cos(t)*R-(n===12?2:0),Math.sin(t)*R-(n===12?1:0))}g.fill()}
+function drawMower(m){
+  const[c,d]=COLORS[m.i],x=px(m),y=py(m);
+  g.save();g.translate(x,y);
+  if(m.tip>0){ /* vält på rygg */
+    g.rotate(Math.sin(clock*9)*(m.tip<1.5?.35:.08));box(-11,-8,22,17,7,'#5b6168');for(const[a,b]of[[-8,-6],[8,-6],[-8,6],[8,6]])dot(a,b,3.6,'#22262b');
+    g.save();g.rotate(clock*3);line('#cfd6dc',3,-6,0,6,0);g.restore();text('z',10,-12-Math.sin(clock*4)*2,12,'#46301a');g.restore();return}
+  dot(1,8,11,'rgba(60,40,10,.25)',5);g.rotate(m.a);
+  for(const s of[-1,1]){box(-9,s*9-2.5,8,5,2,'#22262b');box(3,s*9-2,5,4,2,'#22262b')}
+  const scared=rollT>0;box(-11,-8,22,16,7,scared?'#7f8a94':d);box(-10,-7,18,14,6,scared?'#aab4bd':c);box(-7,-3,6,6,3,'rgba(255,255,255,.45)');
+  for(const s of[-1,1]){dot(6,s*4,3.1,'#fff');dot(scared?5:7,s*4,1.6,'#22262b')}
+  g.restore();
+}
+function draw(){
+  g.drawImage(bg,0,0,W,H);for(const[k,v]of items)drawItem(k,v);
+  if(fruit){const x=px(fruit),y=py(fruit)+Math.sin(clock*4)*2;dot(x-3,y,6.5,'#cf2f34',8);dot(x+3,y,6.5,'#ea4c49',8);line('#6b4321',2,x,y-6,x+2,y-12);dot(x+6,y-10,4,'#4c9a45',2,-.4)}
+  mowers.forEach(drawMower);drawHero();drawParts();
+  if(readyT>0&&state==='play'){box(W/2-62,H/2-24,124,44,14,'#46301a');text('Redo?',W/2,H/2+7,24,'#fff')}
+}
+
+drawLevels();onLevel();newGame();requestAnimationFrame(frame);
+</script></body></html>
