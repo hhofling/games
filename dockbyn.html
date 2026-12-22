@@ -81,6 +81,12 @@ h1{margin:0;font-size:1.7rem}
 .varor{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
 .vara{background:#fff6e0;border:3px solid var(--edge);border-radius:14px;padding:3px 12px;font-size:1.25rem;font-weight:700}
 .vara i{font-style:normal;font-size:1.9rem;vertical-align:-4px}
+#gor{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1;white-space:nowrap;max-width:calc(100% - 16px)}
+#gor:active{transform:translate(-50%,3px)}
+.stora .svar .k{font-size:2.2rem;flex:1 1 70px;padding:4px}
+.tangenter{display:flex;gap:4px;margin-top:8px}
+.tangenter button{flex:1;min-width:0;height:92px;border:3px solid var(--edge);border-radius:6px 6px 14px 14px;font-weight:700;display:flex;align-items:flex-end;justify-content:center;padding:0 0 6px;touch-action:manipulation}
+.tangenter button:active{transform:translateY(3px);filter:brightness(1.15)}
 /* Byggpanelen */
 #bygg{flex:none;background:#fff;border-top:4px solid var(--edge);padding:6px 8px max(6px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px}
 #lada{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;touch-action:pan-x}
@@ -146,7 +152,7 @@ h1{margin:0;font-size:1.7rem}
   <div class="kropp" id="kropp">
     <div id="scen"><svg id="svg" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs><g id="varld"><g id="lbak"></g><g id="lplatt"></g><g id="lvagg"></g><g id="lsak"></g><g id="lfx"></g></g></svg>
       <button id="onskan" hidden></button><button class="k" id="hjartan" aria-label="Vänskapshjärtan"></button><div id="toast" role="status"></div>
-      <div id="verktyg" hidden></div>
+      <button class="k stor" id="gor" hidden></button><div id="verktyg" hidden></div>
       <div id="prat" hidden role="dialog" aria-label="Prata"></div>
     </div>
     <div id="bygg" hidden><div class="flikar" id="bflikar"></div><div id="lada"></div></div>
@@ -290,6 +296,7 @@ $('klar').onclick=()=>{plopp();oppnaPlats(D.plats,vps&&vps.plats===D.plats);koll
 
 /* ---------- Världen ---------- */
 const NS='http://www.w3.org/2000/svg', el=(n,p)=>{const e=document.createElementNS(NS,n);if(p)p.append(e);return e;};
+let tipsat=false;
 let vps=null; // {plats, spelare:{x,y}}: var spelaren stod
 let fig=[],spelare=null,byggLage=false,vald=null,cam=0,VB=1000,VH=620,OY=0,skala=1,angra=[];
 const bredd=()=>PL().rum.length*RUM;
@@ -333,9 +340,9 @@ function nyFig(q,spel){
 }
 function ritaFig(o){
   const q=o.q;
-  if(o.lev)o.g.innerHTML=`<ellipse class="skugga" cx="0" cy="0" rx="${o.kompis?30:DJUR[q.t.slice(2)].w*.36}" ry="8" fill="#0003"/><g class="in">${o.kompis?`<g transform="scale(${DS}) translate(-100 -300)">${docka(D.dockor[q.t.slice(2)])}</g>`:DJUR[q.t.slice(2)].s()}</g>`;
-  else o.g.innerHTML=SAKER[q.t].s(q.c||SAKER[q.t].c,q);
-  o.del={};for(const c of ['in','benV','benH','armV','armH','ben','svans','ror','skugga','oppna','blund','mun','munpp','huvud','vatten'])o.del[c]=o.g.querySelector('.'+c);
+  if(o.lev)o.g.innerHTML=`<ellipse class="skugga" cx="0" cy="0" rx="${o.kompis?30:DJUR[q.t.slice(2)].w*.36}" ry="8" fill="#0003"/><g class="in">${o.kompis?`<g transform="scale(${DS}) translate(-100 -300)">${docka(D.dockor[q.t.slice(2)])}<text class="hand" font-size="46" text-anchor="middle"></text></g>`:DJUR[q.t.slice(2)].s()}</g>`;
+  else{const S=SAKER[q.t];o.g.innerHTML=`<rect x="${-S.w/2}" y="${-S.h}" width="${S.w}" height="${S.h}" fill="transparent"/>`+S.s(q.c||S.c,q);} // rutan gör att hela saken går att trycka på
+  o.del={};for(const c of ['in','benV','benH','armV','armH','ben','svans','ror','skugga','oppna','blund','mun','munpp','huvud','vatten','hand'])o.del[c]=o.g.querySelector('.'+c);
 }
 function lager(o){const s=!o.lev&&SAKER[o.q.t];return s&&s.golv?$('lplatt'):s&&s.vagg?$('lvagg'):$('lsak');}
 function byggUpp(){
@@ -351,7 +358,7 @@ function byggUpp(){
 function oppnaPlats(p,kvar){
   D.plats=p;if(!kvar)vps=null;spara();visa('varlden');stangPrat();
   document.querySelectorAll('.plats').forEach(b=>{b.classList.toggle('pa',b.dataset.p===p);b.setAttribute('aria-pressed',b.dataset.p===p);});
-  matt();byggUpp();cam=malCam();angra=[];ritaHjartan();ritaOnskan();if(byggLage)ritaBygg();
+  matt();byggUpp();cam=malCam();angra=[];ritaHjartan();ritaOnskan();if(byggLage)ritaBygg();else if(!tipsat){tipsat=true;toast('Tryck på saker, kompisar och djur!');}
 }
 document.querySelectorAll('.plats').forEach(b=>b.onclick=()=>{plopp();if(D.plats!==b.dataset.p)oppnaPlats(b.dataset.p);});
 function matt(){
@@ -397,7 +404,7 @@ function uppdatera(dt,t){
   vps.plats=D.plats;
   if(!byggLage){const m=malCam();cam+=(m-cam)*Math.min(1,dt*5);}
   $('varld').setAttribute('transform',`translate(${(-cam).toFixed(1)} 0)`);
-  sortera();partiklar(dt);
+  sortera();partiklar(dt);kollaNara();
 }
 const zy=o=>o.akt&&o.akt.z!==undefined?o.akt.z:o.y;
 function sortera(){ // den som står längst ner på skärmen ritas överst
@@ -421,7 +428,8 @@ function pose(o,gar,t,dt){
     tr(L.benV,`rotate(${v.toFixed(1)} 88 208)`);tr(L.benH,`rotate(${(-v).toFixed(1)} 112 208)`);tr(L.ben,sit?'translate(0 95) scale(1 .54)':'');
     const pr=pratar&&pratar.o===o&&pratar.t>0;if(pr)pratar.t-=dt;
     const vink=pr?-28-Math.sin(t*8)*14:0,upp=a&&a.upp?a.upp:0;
-    tr(L.armV,`rotate(${(-v*.8+upp).toFixed(1)} 80 149)`);tr(L.armH,`rotate(${(v*.8+vink-upp).toFixed(1)} 120 149)`);
+    tr(L.armV,`rotate(${(-v*.8+upp).toFixed(1)} 80 149)`);const hv=a&&a.hand!==undefined?a.hand:v*.8+vink-upp;tr(L.armH,`rotate(${hv.toFixed(1)} 120 149)`);
+    if(L.hand){const ha=a&&a.sak_i_hand||'';if(o.hall!==ha){o.hall=ha;L.hand.textContent=ha;}if(ha){const w=hv*Math.PI/180,hs=a.stor||1;tr(L.hand,`translate(${(120+20*Math.cos(w)-49*Math.sin(w)).toFixed(1)} ${(149+20*Math.sin(w)+49*Math.cos(w)+26).toFixed(1)}) scale(${hs.toFixed(2)})`);}}
     const gap=pr&&Math.sin(t*16)>0||a&&a.glad;vis(L.munpp,gap);vis(L.mun,!gap);
     o.blink-=dt;if(o.blink<0)o.blink=2+Math.random()*4;
     const bl=a&&a.blund||o.blink<.13;vis(L.blund,bl);vis(L.oppna,!bl);
@@ -443,9 +451,9 @@ function sakAnim(o,t){
 }
 
 /* Det dockan kan göra med sakerna */
-function starta(o,typ,sak,tid){
+function starta(o,typ,sak,tid,mer){
   const q=sak.q,S=SAKER[q.t],k=q.s||1,v=q.v?-1:1;
-  o.akt={typ,sak,t:0,tid,x:sak.x,y:0,z:sak.y+1,k,v};
+  o.akt={typ,sak,t:0,tid,x:sak.x,y:0,z:['ata','leka','jubla','krama'].includes(typ)?Math.max(o.y,sak.y+1):sak.y+1,k,v,...mer};
   if(typ==='sitt')o.akt.sit=1;
 }
 function aktivera(o,dt,t){
@@ -467,35 +475,73 @@ function aktivera(o,dt,t){
   else if(a.typ==='klattra'){const p=Math.min(1,T/2.2);a.y=lyft(p*140);a.upp=p<1?100+Math.sin(T*10)*30:125;a.glad=p===1;}
   else if(a.typ==='bada'){a.sit=1;a.y=lyft(6);a.z=s.y-1;a.x=s.x-20*k;a.glad=1;if((a.zz=(a.zz||0)-dt)<0){a.zz=.45;fx(slump(['🫧','🫧','💧']),s.x+(Math.random()-.5)*140*k,s.y-90*k,1.5);}}
   else if(a.typ==='sand'){a.sit=1;a.x=s.x-6*k;a.y=lyft(-10);a.upp=18+Math.sin(T*7)*14;}
+  else if(a.typ==='ata'){ // fyra tuggor, maten blir mindre
+    a.x=o.x;a.y=0;const p=T%1.1,mun=p<.35?p/.35:p<.75?1:1-(p-.75)/.35,n=Math.floor(T/1.1);
+    a.hand=-60-118*mun;a.glad=mun===1&&Math.sin(T*26)>0;a.stor=Math.max(.35,1-(n+(p>.6?1:0))*.18);
+    if(p>.6&&a.tugg!==n){a.tugg=n;ton(280+n*40,0,.07,'square',.05);}
+    if(T>4.4){fx('😋',o.x,o.y-215,1.6);toast(slump(['Mums!','Så gott!','Smaskens!','Tack för maten!']));avsluta();return;}}
+  else if(a.typ==='leka'){a.x=o.x;a.y=Math.abs(Math.sin(T*5))*12;a.hand=-70-Math.sin(T*6)*45;a.glad=1;}
+  else if(a.typ==='dansa'){a.x=s.x+Math.sin(T*3)*45*k;a.y=lyft(38)+Math.abs(Math.sin(T*6))*14;a.rot=Math.sin(T*6)*9;a.upp=90+Math.sin(T*6)*45;a.glad=1;a.z=s.y+1;if((a.zz=(a.zz||0)-dt)<0){a.zz=.7;fx(slump(['🎵','🎶']),a.x,s.y-200,1.4);ton(slump([392,440,523,587,659]),0,.2,'triangle',.08);}}
+  else if(a.typ==='gom'){a.z=s.y-1;a.sit=1;a.y=lyft(-62+Math.max(0,Math.sin(T*2))*82);a.glad=1;if(Math.sin(T*2)>.95&&!a.nere){a.nere=1;toast('Tittut!');ton(700,0,.1);ton(900,.1,.12);}if(Math.sin(T*2)<0)a.nere=0;}
+  else if(a.typ==='fiska'){a.x=s.x;a.y=o.y-s.y-10;a.z=s.y+2;a.hand=-75+Math.sin(T*3)*6;if(T>3){const f=slump([['🐟','Du fick en fisk!'],['🐠','En randig fisk! Den får simma vidare.'],['🥾','Hoppsan, en gammal stövel!'],['🦆','En badanka!'],['🐸','Kvack, en groda!']]);fx(f[0],s.x,s.y-120,2.2,1.6);toast(f[1]);glad();avsluta();return;}}
+  else if(a.typ==='hoppa'){const u=Math.min(1,T/.9);a.x=o.x;a.fran=a.fran===undefined?o.y:a.fran;const till=a.fran>s.y?s.y-38:s.y+34;o.y=a.fran+(till-a.fran)*u;a.y=Math.sin(u*Math.PI)*135;a.z=u<.5?a.fran:till;a.upp=95;a.glad=1;if(u===1){o.y=kl(o.y,GY+15,HJ-12);a.typ='hoppat';avsluta();return;}}
+  else if(a.typ==='vagn'){a.z=s.y-1;a.sit=1;a.glad=1;a.upp=80;const x=s.q.x+Math.sin(T*1.5)*230;s.x=kl(x,70,bredd()-70);a.x=s.x+2;a.y=lyft(-4);if(T>4.18){s.x=s.q.x;avsluta();return;}}
+  else if(a.typ==='jubla'){a.x=o.x;a.y=Math.abs(Math.sin(T*7))*34;a.upp=110;a.glad=1;}
+  else if(a.typ==='krama'){a.x=o.x;a.y=0;a.upp=55;a.blund=1;a.glad=1;}
   if(a.tid&&T>a.tid)avsluta();
 }
 const bez=(a,b,c,d,e,g,u)=>[(1-u)**2*a+2*u*(1-u)*c+u*u*e,(1-u)**2*b+2*u*(1-u)*d+u*u*g];
-function avsluta(){const a=spelare.akt;if(!a)return;if(a.sak)a.sak.gung=0;spelare.akt=null;if(a.typ!=='rutsch'&&a.sak){spelare.y=kl(a.sak.y+16,GY+15,HJ-12);}spelare.mx=spelare.x;spelare.my=spelare.y;}
-const MEDDELA={sitt:'Skönt att vila benen!',sov:'Sov gott!',gunga:'Hej vad det går!',rutsch:'Upp för stegen!',studs:'Boing! Boing!',karusell:'Snurr, snurr!',klattra:'Klättra till toppen!',bada:'Plask och bubblor!',sand:'Nu bygger vi ett sandslott!',lukta:'Mmm, vad gott det luktar!'};
+function avsluta(){const a=spelare.akt;if(!a)return;if(a.sak)a.sak.gung=0;spelare.akt=null;if(a.typ==='vagn'){a.sak.x=a.sak.q.x;spelare.x=a.sak.x;}if(!['rutsch','ata','leka','hoppat','jubla','krama'].includes(a.typ)&&a.sak){spelare.y=kl(a.sak.y+16,GY+15,HJ-12);}spelare.mx=spelare.x;spelare.my=spelare.y;}
+const MEDDELA={sitt:'Skönt att vila benen!',sov:'Sov gott!',gunga:'Hej vad det går!',rutsch:'Upp för stegen!',studs:'Boing! Boing!',karusell:'Snurr, snurr!',klattra:'Klättra till toppen!',bada:'Plask och bubblor!',sand:'Nu bygger vi ett sandslott!',lukta:'Mmm, vad gott det luktar!',dansa:'Dansdags!',gom:'Göm dig!',fiska:'Vänta ... snart nappar det!',vagn:'Tut tut! Här kommer vagnen!'};
 function gorSak(o){
   const S=SAKER[o.q.t],ak=S.akt;if(!ak)return;
   spelare.mx=spelare.x;spelare.my=spelare.y;
   if(MEDDELA[ak])toast(MEDDELA[ak]);
-  if(['sitt','sov','gunga','rutsch','studs','karusell','klattra','bada','sand'].includes(ak)){starta(spelare,ak,o);if(ak==='sov')[392,330,262].forEach((x,i)=>ton(x,i*.35,.5));else plopp();}
-  else if(ak==='at'){const m=slump(S.mat);fx(m,spelare.x,spelare.y-215,1.8,1.6);toast(slump(['Mums!','Så gott!','Smaskens!','Tack för maten!']));[300,360,300].forEach((x,i)=>ton(x,i*.16,.08,'square',.05));}
+  if(['sitt','sov','gunga','rutsch','studs','karusell','klattra','bada','sand','dansa','gom','fiska','hoppa','vagn'].includes(ak)){starta(spelare,ak,o,0,ak==='fiska'?{sak_i_hand:'🎣'}:null);if(ak==='sov')[392,330,262].forEach((x,i)=>ton(x,i*.35,.5));else plopp();}
+  else if(ak==='at'||ak==='leksak'){
+    const ta=m=>{stangPrat();starta(spelare,ak==='at'?'ata':'leka',o,ak==='at'?0:6,{sak_i_hand:m});if(o.q.t==='trad')toast('Du plockade ett äpple!');};
+    if(S.mat.length===1)ta(S.mat[0]);
+    else prata({o:spelare,vem:S.n.replace('\u00ad',''),bild:S.mat[0],rost:1.2,text:ak==='at'?'Vad vill du ha?':'Vad vill du leka med?',val:S.mat.map(m=>[m,()=>ta(m)])});
+    $('prat').classList.toggle('stora',S.mat.length>1);
+  }
   else if(ak==='tand'){o.q.pa=!o.q.pa;ritaFig(o);sakTr(o);ton(o.q.pa?880:440,0,.08);spara();}
   else if(ak==='klader'){visaKlader(D.aktiv);}
   else if(ak==='kassa')kassan(o);
   else if(ak==='bok')prata({o:spelare,vem:'Du läser en bok',text:slump(PRAT.BOK),bild:'📖',val:[['Läs en till',()=>gorSak(o)],['Ställ tillbaka boken',stangPrat]]});
-  else if(ak==='leksak'){for(let i=0;i<5;i++)fx(slump(['🧸','🚗','🪀','🎈','🪁','🎲']),o.x+(i-2)*30,o.y-80,1.6);plopp();}
-  else if(ak==='piano'){const M=slump([[262,262,392,392,440,440,392],[330,294,262,294,330,330,330],[392,330,330,349,294,294,262]]);M.forEach((x,i)=>{ton(x,i*.27,.4,'triangle',.18);});for(let i=0;i<4;i++)fx(slump(['🎵','🎶']),o.x+(i-1.5)*34,o.y-130,1.8);}
+  else if(ak==='piano')pianot(o);
   else if(ak==='boll'){o.fart=(o.x>=spelare.x?1:-1)*(420+Math.random()*250);ton(160,0,.12,'triangle',.2);}
+  else if(ak==='fonster'){o.q.pa=!o.q.pa;ritaFig(o);sakTr(o);toast(o.q.pa?'Nu blev det kväll utanför!':'Nu är det dag utanför!');plopp();spara();}
+  else if(ak==='tavla'){o.q.m=((o.q.m||0)+1)%3;ritaFig(o);sakTr(o);toast('En ny tavla!');plopp();spara();}
+  else if(ak==='klocka'){ritaFig(o);sakTr(o);const t=klockan();toast(t);sag(t);ton(1200,0,.05);ton(900,.3,.05);}
+  else if(ak==='skylt'){toast('Välkommen till affären!');sag('Välkommen till affären!');ton(1047,0,.3);ton(784,.25,.4);}
+  else if(ak==='fest'){for(let i=0;i<9;i++)fx(slump(['🎉','🎊','🎈','⭐']),o.x+(i-4)*30,o.y+40-Math.random()*50,2);glad();starta(spelare,'jubla',o,2.2);}
+  else if(ak==='mal'){fx('⚽',o.x+Math.random()*100-50,o.y-40,1.6,1.3);toast('MÅÅÅL!');ton(160,0,.12,'triangle',.2);glad();starta(spelare,'jubla',o,2.4);}
+  else if(ak==='fontan'){fx('🪙',o.x,o.y-90,1.2);fx('💦',o.x-30,o.y-120,1.6);fx('💦',o.x+30,o.y-120,1.6);toast('Plums! Du kastade i ett mynt. Önska dig något!');ton(1300,0,.1);ton(500,.35,.2);}
+  else if(ak==='krama'){for(let i=0;i<5;i++)fx(slump(['❄️','❤️']),o.x+(i-2)*28,o.y-170,1.8);toast('Brrr, en kall kram!');starta(spelare,'krama',o,2);plopp();}
+  else if(ak==='regn'){for(let i=0;i<8;i++)regna(o.x+(i-3.5)*18,o.y+10);toast('Plipp, plopp! Det regnar.');for(let i=0;i<6;i++)ton(900+Math.random()*500,i*.12,.05);}
+  else if(ak==='sol'){for(let i=0;i<5;i++)fx('✨',o.x+(i-2)*32,o.y-20,1.6);toast('Solen skrattar!');glad();}
+  else if(ak==='regnbage'){for(let i=0;i<7;i++)fx(slump(['⭐','✨','🦄']),o.x+(i-3)*38,o.y-60,2);[262,294,330,349,392,440,494,523].forEach((x,i)=>ton(x,i*.09,.25,'triangle'));}
   else if(ak==='lukta')fx('🌸',spelare.x,spelare.y-210,1.4);
   handelse(ak);
 }
 
+function klockan(d=new Date()){
+  const T=['tolv','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva'],m=Math.round(d.getMinutes()/5)*5,h=d.getHours()+(m===60?1:0),t=T[h%12],n=T[(h+1)%12];
+  return 'Klockan är ungefär '+({0:t,60:t,5:'fem över '+t,10:'tio över '+t,15:'kvart över '+t,20:'tjugo över '+t,25:'fem i halv '+n,30:'halv '+n,35:'fem över halv '+n,40:'tjugo i '+n,45:'kvart i '+n,50:'tio i '+n,55:'fem i '+n})[m]+'.';
+}
+function pianot(o){
+  const box=document.createElement('div');box.className='tangenter';
+  [['C',262],['D',294],['E',330],['F',349],['G',392],['A',440],['H',494],['C',523]].forEach(([n,x],i)=>{const b=document.createElement('button');b.textContent=n;b.style.background=FARGER[[0,1,2,3,5,6,8,9][i]];b.setAttribute('aria-label','Ton '+n);b.onpointerdown=()=>{ton(x,0,.6,'triangle',.2);fx(slump(['🎵','🎶']),o.x+(i-3.5)*18,o.y-130,1.2);};b.onclick=e=>{if(!e.detail)ton(x,0,.6,'triangle',.2);};box.append(b);});
+  prata({o:spelare,vem:'Piano',bild:'🎹',rost:1.2,text:'Spela på tangenterna!',extra:box,val:[['Spela Blinka lilla stjärna',()=>[262,262,392,392,440,440,392,349,349,330,330,294,294,262].forEach((x,i)=>ton(x,i*.36+(i>6?.36:0),.4,'triangle',.18))],['Klar',stangPrat]]});
+}
 /* Små figurer som svävar upp */
 let part=[];
 function fx(txt,x,y,liv=1.4,st=1){
   const e=el('text',$('lfx'));e.textContent=txt;e.setAttribute('font-size',34*st);e.setAttribute('text-anchor','middle');e.style.pointerEvents='none';
   part.push({e,x,y,vx:(Math.random()-.5)*26,liv,max:liv});
 }
-function partiklar(dt){part=part.filter(p=>{p.liv-=dt;if(p.liv<=0){p.e.remove();return false;}p.y-=46*dt;p.x+=p.vx*dt;p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);p.e.setAttribute('opacity',Math.min(1,p.liv/p.max*2).toFixed(2));return true;});}
+function regna(x,y){fx('💧',x,y,1.5,.8);part[part.length-1].v=190+Math.random()*90;}
+function partiklar(dt){part=part.filter(p=>{p.liv-=dt;if(p.liv<=0){p.e.remove();return false;}p.y+=(p.v||-46)*dt;p.x+=p.vx*dt;p.e.setAttribute('transform',`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);p.e.setAttribute('opacity',Math.min(1,p.liv/p.max*2).toFixed(2));return true;});}
 let toastT=0;
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('pa');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('pa'),2600);}
 
@@ -504,7 +550,7 @@ let pratar=null;
 function stangPrat(){if(!pratar)return;pratar=null;$('prat').hidden=true;tyst();}
 function prata({o,vem,text,val,bild,rost,extra}){
   pratar={o,t:Math.min(5,1+text.length*.05)};
-  const id=o.q.t.slice(2),p=$('prat');p.hidden=false;p.innerHTML='';
+  const id=o.q.t.slice(2),p=$('prat');p.hidden=false;p.classList.remove('stora');p.innerHTML='';
   const rad=document.createElement('div');rad.className='pratrad';
   const porr=bild?`<svg viewBox="0 0 100 100"><text x="50" y="68" font-size="52" text-anchor="middle">${bild}</text></svg>`:o.kompis?`<svg viewBox="35 5 130 145">${docka(D.dockor[id])}</svg>`:`<svg viewBox="${-DJUR[id].w/2-8} ${-DJUR[id].h-6} ${DJUR[id].w+20} ${DJUR[id].h+14}">${DJUR[id].s()}</svg>`;
   rad.innerHTML=`${porr}<div class="fyll"><div class="vem">${esc(vem||namn(o.q.t))}</div><div class="sagt" aria-live="polite">${esc(text)}</div></div>`;
@@ -690,6 +736,7 @@ function ritaVerktyg(){
   k('↩️ Ångra',angraSteg,!angra.length);
   if(!vald||vald.spelare||vald.foljer)return;const o=vald,q=o.q;
   const om=fn=>{minns();fn();spara();ritaFig(o);if(!o.lev)sakTr(o);markera();ritaVerktyg();};
+  k(o.lev?'💬 Prata':'▶️ Prova',()=>{sattBygg(false);anvand(o);});
   if(!o.lev){
     k('🎨 Färg',()=>om(()=>{const c=q.c||SAKER[q.t].c;q.c=FARGER[(FARGER.indexOf(c)+1)%FARGER.length];}));
     k('↔️ Vänd',()=>om(()=>q.v=q.v?0:1));
@@ -711,14 +758,39 @@ $('svg').addEventListener('pointerdown',e=>{
   }
   if(pratar){stangPrat();return;}
   if(spelare.akt){avsluta();if(o&&!o.lev)return;}
-  if(o&&!o.spelare&&(o.lev||SAKER[o.q.t].akt)){
-    if(o.lev)motas(o,samtal);
-    else{const S=SAKER[o.q.t],bak=['kassa','at','bok','klader','tand','leksak','piano','lukta','boll'].includes(S.akt);
-      spelare.mx=kl(o.x+(S.akt==='boll'?(spelare.x<o.x?-45:45):0),30,bredd()-30);spelare.my=kl(S.vagg?GY+30:o.y+(bak?26:10),GY+15,HJ-10);spelare.sedan=()=>{if(fig.includes(o))gorSak(o);};}
-    return;
-  }
+  if(o&&!o.spelare){anvand(o);return;}
   hall=true;drar={id:e.pointerId,ga:true};gaTill(p);
 });
+function anvand(o){ // gå fram och gör det man kan göra där
+  if(o.lev){motas(o,samtal);return;}
+  const S=SAKER[o.q.t],ak=S.akt,k=o.q.s||1;let dx=0,y=o.y+18;
+  if(ak==='boll')dx=spelare.x<o.x?-45:45;
+  else if(ak==='krama')dx=spelare.x<o.x?-62*k:62*k;
+  else if(ak==='mal')dx=spelare.x<o.x?-60:60;
+  else if(ak==='hoppa'){y=spelare.y<o.y?o.y-30:o.y+30;dx=kl(spelare.x-o.x,-70*k,70*k);}
+  else if(S.vagg)y=GY+30;
+  spelare.mx=kl(o.x+dx,30,bredd()-30);spelare.my=kl(y,GY+15,HJ-10);spelare.sedan=()=>{if(fig.includes(o))gorSak(o);};
+}
+/* Knappen som visar vad man kan göra där dockan står */
+const VERB={sov:['🛏️','Sov'],sitt:['🪑','Sätt dig'],at:['😋','Ta något gott'],tand:['💡','Tänd eller släck'],bok:['📖','Läs'],bada:['🛁','Bada'],klader:['👗','Byt kläder'],leksak:['🧸','Lek'],piano:['🎹','Spela'],kassa:['🪙','Betala'],
+  gunga:['🙌','Gunga'],rutsch:['🛝','Åk rutschkana'],sand:['🏖️','Gräv i sanden'],studs:['🤸','Hoppa'],karusell:['🎠','Åk karusell'],klattra:['🧗','Klättra'],boll:['⚽','Sparka'],mal:['⚽','Skjut mål'],lukta:['🌸','Lukta'],
+  dansa:['💃','Dansa'],fonster:['🪟','Titta ut'],tavla:['🖼️','Byt tavla'],klocka:['🕐','Vad är klockan?'],skylt:['🔔','Pling!'],fest:['🎉','Kalas!'],vagn:['🛒','Åk vagn'],gom:['🙈','Göm dig'],fiska:['🎣','Fiska'],hoppa:['🤾','Hoppa över'],
+  fontan:['🪙','Kasta ett mynt'],krama:['🤗','Krama'],regn:['🌧️','Regna!'],sol:['☀️','Hälsa på solen'],regnbage:['🌈','Trolla']};
+const VERB_SAK={glassbil:['🍦','Köp en glass'],glass:['🍦','Ta en glass'],frukt:['🍎','Ta en frukt'],brod:['🥐','Ta ett bröd'],trad:['🍎','Plocka ett äpple'],spis:['🍲','Laga mat'],filt:['🍓','Ha picknick'],kyl:['🥛','Öppna kylen']};
+let nara=null,narText='';
+function kollaNara(){
+  let n=null,t='';
+  if(!byggLage&&!pratar){
+    if(spelare.akt)t=['ata','jubla','krama','hoppa'].includes(spelare.akt.typ)?'':'⏹️ Sluta';
+    else if(!spelare.sedan){let b=1e9;
+      for(const o of fig){if(o.spelare)continue;const S=o.lev?null:SAKER[o.q.t],hb=o.lev?70:S.w/2*(o.q.s||1)+25;
+        const dx=Math.abs(o.x-spelare.x),dy=S&&S.vagg?Math.max(0,spelare.y-GY-60):Math.abs(o.y-spelare.y);
+        if(dx>hb||dy>(o.lev?60:75))continue;const d=dx+dy*1.3+(o.foljer?70:0)+(S&&S.vagg?90:0);if(d<b){b=d;n=o;}}
+      if(n){const v=n.lev?['💬','Prata med '+namn(n.q.t)]:VERB_SAK[n.q.t]||VERB[SAKER[n.q.t].akt];t=v.join(' ');}}
+  }
+  nara=n;if(t!==narText){narText=t;$('gor').textContent=t;$('gor').hidden=!t;}
+}
+$('gor').onclick=()=>{if(spelare.akt){avsluta();plopp();}else if(nara){if(nara.lev)motas(nara,samtal);else if(['krama','mal','boll','hoppa'].includes(SAKER[nara.q.t].akt))anvand(nara);else gorSak(nara);}};
 function gaTill(p){spelare.sedan=null;spelare.mx=kl(p.x,30,bredd()-30);spelare.my=kl(p.y,GY+15,HJ-12);}
 $('svg').addEventListener('pointermove',e=>{
   if(!drar||drar.id!==e.pointerId)return;
@@ -741,14 +813,13 @@ addEventListener('keydown',e=>{
   if(k.startsWith('Arrow')||'wasd'.includes(k)){if(spelare.akt)avsluta();tangent[k]=true;e.preventDefault();}
   if((k===' '||k==='Enter')&&e.target.tagName!=='BUTTON'){
     e.preventDefault();if(spelare.akt){avsluta();return;}
-    const n=fig.filter(o=>!o.spelare&&(o.lev||SAKER[o.q.t].akt)).map(o=>[Math.hypot(o.x-spelare.x,o.y-spelare.y)-(o.lev?60:0),o]).sort((a,b)=>a[0]-b[0])[0];
-    if(n&&n[0]<170){if(n[1].lev)motas(n[1],samtal);else gorSak(n[1]);}
+    $('gor').click();
   }
 });
 addEventListener('keyup',e=>{delete tangent[e.key.length===1?e.key.toLowerCase():e.key];});
 addEventListener('blur',()=>{tangent={};});
 
-window.__dockbyn={D,get fig(){return fig;},get spelare(){return spelare;},get onskan(){return onskan;},set onskan(v){onskan=v;ritaOnskan();},gorSak,samtal,uppdatera,laggTill,kassan,nyOnskan}; // för tester
+window.__dockbyn={D,get fig(){return fig;},get spelare(){return spelare;},get onskan(){return onskan;},set onskan(v){onskan=v;ritaOnskan();},gorSak,anvand,klockan,samtal,uppdatera,laggTill,kassan,nyOnskan}; // för tester
 ljudknappar();visaValj();
 if(D.aktiv)$('valjtext').textContent='Vem vill du vara i dag? Husen och kläderna är sparade.';
 requestAnimationFrame(steg);

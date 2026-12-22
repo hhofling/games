@@ -21,7 +21,7 @@ await Promise.all([['dator', 1280, 760, false], ['mobil', 390, 844, true], ['lig
   const ok = (v, t) => { console.log(`${v ? '✓' : '✗'} ${namn}: ${t}`); if (!v) fel++; };
   const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, serviceWorkers: 'block' });
   await c.route(/googleapis|gstatic/, r => r.abort());
-  const p = await c.newPage(); const jsfel = [];
+  const p = await c.newPage(); p.setDefaultTimeout(4000); const jsfel = [];
   p.on('pageerror', e => jsfel.push(e.message));
   const bild = n => bilder && p.screenshot({ path: join(bilder, `${namn}-${n}.png`) });
   await p.goto(bas); await bild('1-valj');
@@ -45,11 +45,26 @@ await Promise.all([['dator', 1280, 760, false], ['mobil', 390, 844, true], ['lig
         for (let i = 0; i < 90; i++) G.uppdatera(.05, i * .05);
         const t = G.spelare.g.querySelector('.in').getAttribute('transform'); if (/NaN|undefined/.test(t)) ut.push(o.q.t);
         document.querySelector('#prat').hidden || document.querySelector('#prat .x').click();
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+        if (G.spelare.akt) document.querySelector('#gor').click(); // sluta
       }
     } return ut;
   });
   ok(!anv.length, 'alla saker går att använda ' + anv);
+  // Riktigt tryck mitt på några saker: glassbilen ska ge en glass i handen, studsmattan ska studsa
+  await p.click('[data-p=lekplats]');
+  const tryck = async t => {
+    const m = await p.evaluate(t => { const G = __dockbyn, o = G.fig.find(o => o.q.t === t); for (const f of G.fig) if (f.lev && !f.spelare) f.x = f.mx = f.q.x = 60;
+      G.spelare.x = G.spelare.mx = o.x - 60; G.spelare.y = G.spelare.my = 600; for (let i = 0; i < 90; i++) G.uppdatera(.05, i * .05);
+      const r = o.g.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, t);
+    await p.mouse.click(m.x, m.y); await p.waitForTimeout(700);
+  };
+  for (const t of ['gunga', 'studs']) { await tryck(t); ok(await p.evaluate(t => __dockbyn.spelare.akt?.typ === t, t), 'tryck startar ' + t); await p.click('#gor'); }
+  await tryck('glassbil'); await p.click('#prat .svar .k >> nth=0'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => __dockbyn.spelare.akt?.typ === 'ata' && __dockbyn.spelare.g.querySelector('.hand').textContent === '🍦'), 'glass från glassbilen'); await bild('8-glass');
+  await p.evaluate(() => { for (let i = 0; i < 120; i++) __dockbyn.uppdatera(.05, i * .05); });
+  ok(await p.evaluate(() => !__dockbyn.spelare.akt && !document.querySelector('#gor').hidden), 'glassen äts upp och knappen syns');
+  ok(await p.evaluate(() => Object.values(DB_FIG.SAKER).every(s => s.akt)), 'alla saker har något man kan göra');
+  ok(await p.evaluate(() => { const k = (h, m) => __dockbyn.klockan(new Date(2026, 0, 1, h, m)); return k(14, 30).includes('halv tre') && k(11, 58).includes('tolv') && k(6, 45).includes('kvart i sju'); }), 'klockan säger rätt tid');
   // Prata med alla kompisar och djur, tryck på alla svar
   const prat = await p.evaluate(() => {
     const G = __dockbyn; let n = 0; const knappar = () => [...document.querySelectorAll('#prat .svar .k')];
