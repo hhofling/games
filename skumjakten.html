@@ -138,9 +138,9 @@ function frame(t){
 
 /* ---------- Själva spelet ---------- */
 const LEVELS=[
-  {id:'easy',name:'Lätt',lives:5,speed:42,trap:11,hurry:0},
-  {id:'medium',name:'Medel',lives:3,speed:62,trap:8,hurry:55},
-  {id:'hard',name:'Svår',lives:3,speed:82,trap:5.5,hurry:38}
+  {id:'easy',name:'Lätt',lives:6,speed:22,trap:16,hurry:0,foes:.6},
+  {id:'medium',name:'Medel',lives:4,speed:40,trap:11,hurry:90,foes:.8},
+  {id:'hard',name:'Svår',lives:3,speed:62,trap:8,hurry:60,foes:1}
 ];
 const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',ArrowDown:'down',KeyS:'down',Space:'blow',KeyX:'blow'};
 const T=24,FLOOR=15*T,GRAV=1100,JUMP=430,ROOF=96;
@@ -164,9 +164,10 @@ function startRoom(){
   room=ROOMS[n%ROOMS.length];bubbles=[];loot=[];foes=[];roomT=0;doneT=0;
   hero={x:W/2,y:FLOOR,vx:0,vy:0,dir:1,safe:2,cool:0,ground:true,drop:0,w:11,h:26};
   const high=room.p.filter(p=>p[0]<=9);
-  for(let i=0;i<room.r+room.m;i++){
+  const rats=Math.max(2,Math.round(room.r*L.foes)),moths=Math.round(room.m*L.foes);
+  for(let i=0;i<rats+moths;i++){
     const p=high[i%high.length];
-    foes.push({kind:i<room.r?'rat':'moth',x:rnd(p[1]+.7,p[2]+.3)*T,y:p[0]*T-(i<room.r?0:22),vx:0,vy:0,dir:pick([-1,1]),up:pick([-1,1]),think:rnd(1,3),drop:0,angry:false,w:11,h:20,seed:rnd(0,9)});
+    foes.push({kind:i<rats?'rat':'moth',x:rnd(p[1]+.7,p[2]+.3)*T,y:p[0]*T-(i<rats?0:22),vx:0,vy:0,dir:pick([-1,1]),up:pick([-1,1]),think:rnd(1,3),drop:0,angry:false,w:11,h:20,seed:rnd(0,9)});
   }
   paintRoom();if(state==='play')say('Rum '+(n+1));hud();
 }
@@ -200,10 +201,10 @@ function update(dt){
   if(held.has('blow'))blow();
   if(L.hurry&&roomT>L.hurry&&foes.length&&roomT-dt<=L.hurry){foes.forEach(f=>f.angry=true);say('Skynda! Dammråttorna är arga!');beep(200,.4,'sawtooth',120)}
 
-  const sp=L.speed*(1+n*.05);
+  const sp=L.speed*(1+Math.min(n,12)*.03);
   for(const f of foes){
     if(f.held)continue;
-    const v=sp*(f.angry?1.6:1);
+    const v=sp*(f.angry?1.3:1);
     if(f.kind==='rat'){
       f.x+=f.dir*v*dt;if(side(f))f.dir*=-1;fall(f,dt);f.think-=dt;
       if(f.think<0&&f.ground){

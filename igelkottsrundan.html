@@ -138,13 +138,13 @@ function frame(t){
 
 /* ---------- Själva spelet ---------- */
 const LEVELS=[
-  {id:'easy',name:'Lätt',lives:5,mowers:2,speed:3.1,roll:9},
-  {id:'medium',name:'Medel',lives:3,mowers:3,speed:4.1,roll:7},
-  {id:'hard',name:'Svår',lives:3,mowers:4,speed:4.8,roll:5.5}
+  {id:'easy',name:'Lätt',lives:6,mowers:2,speed:1.7,pace:4.2,roll:13},
+  {id:'medium',name:'Medel',lives:4,mowers:3,speed:2.8,pace:4.8,roll:10},
+  {id:'hard',name:'Svår',lives:3,mowers:4,speed:3.9,pace:5.2,roll:7}
 ];
 const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down'};
 const DIR={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},DIRS=Object.values(DIR);
-const T=24,N=19,CELLS=9,PACE=5.4;
+const T=24,N=19,CELLS=9;
 const GARDENS=[
   {hedge:'#2f7d46',top:'#58ab5c',path:'#f1dfb4',spot:'#e2ca94',flower:'#ff9ec0'},
   {hedge:'#1f6d68',top:'#45a096',path:'#e9e2cf',spot:'#d6cbb0',flower:'#fff2a8'},
@@ -231,9 +231,9 @@ function update(dt){
   if(readyT>0){readyT-=dt;return}
   wave+=dt;rollT=Math.max(0,rollT-dt);hideT=Math.max(0,hideT-dt);
   if(want&&(hero.dx||hero.dy)&&want[0]===-hero.dx&&want[1]===-hero.dy){hero.x+=hero.dx;hero.y+=hero.dy;hero.p=1-hero.p;hero.dx*=-1;hero.dy*=-1}
-  walk(hero,PACE*(rollT>0?1.15:1)*dt,heroTurn);if(hero.dx)hero.face=hero.dx;
+  walk(hero,L.pace*(rollT>0?1.15:1)*dt,heroTurn);if(hero.dx)hero.face=hero.dx;
   if(fruit){if((fruit.t-=dt)<0)fruit=null}else if((fruitT-=dt)<0){fruitT=22;fruit={x:9,y:9,dx:0,dy:0,p:0,t:9};if(!open(9,9))fruit=null}
-  const v=(L.speed+Math.min(garden*.15,1))*(rollT>0?.6:1);
+  const v=(L.speed+Math.min(garden*.08,.6))*(rollT>0?.6:1);
   for(const m of mowers){
     if(m.tip>0){m.tip-=dt;continue}
     walk(m,v*dt,mowerTurn);
