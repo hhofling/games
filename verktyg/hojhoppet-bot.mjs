@@ -27,7 +27,7 @@ function drive(L,opt){
   }
   return {t:Infinity,crashes,stuck:Math.round((b.p[0].x+b.p[1].x)/2)};
 }
-for(const L of LEVELS){
+for(const L of LEVELS.filter(l=>!l.adv)){ // äventyrsbanorna kontrolleras av hojhoppet-aventyr.mjs
   let best=null;const rows=[];
   for(const vmax of [250,350,450,560])for(const db of [.05,.12,.25])for(const look of [.2,.5])for(const kd of [0,.12,.25]){
     const r=drive(L,{vmax,db,look,kd});rows.push([vmax,db,look,r,kd]);

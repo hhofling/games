@@ -65,12 +65,26 @@ canvas{display:block; width:100%; height:100%; touch-action:none}
 .ctl.gas.on{background:#1a8443; box-shadow:0 2px 0 #0d5a2e}
 .ctl.brake{background:#ffe0da; border-color:#7d1f0e}
 .ctl.brake.on{background:#ffc3b8}
+.pad.adv{grid-template-columns:1fr 1fr 1fr 1fr 1.4fr}
+.pad:not(.adv) .turn{display:none}
+.ctl.turn{background:#fff1c2; border-color:#8a6400}
+.ctl.turn.on{background:#ffe08a}
+.lvl.tab{min-width:0; padding:4px 12px; font-size:1rem; background:#eaf5fd}
+.lvl.tab[aria-pressed="true"]{background:var(--edge); color:#fff}
 .keys{margin:0; color:var(--muted); font-size:.95rem}
 kbd{font-family:inherit; font-weight:600; background:var(--card); border:2px solid var(--edge); border-radius:6px; padding:0 6px}
 @media (max-width:640px){
   h1{font-size:1.6rem}
-  .stage{height:clamp(220px, min(100vw, calc(100svh - 330px)), 520px)}
+  .stage{height:clamp(220px, min(100vw, calc(100svh - 350px)), 520px)}
+  .wrap{gap:8px}
+  .tools{gap:6px}
+  .tools button{font-size:.85rem !important; padding:4px 9px !important}
+  .levels{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px}
+  .lvl{flex:none; min-width:52px; min-height:50px}
   .ctl{min-height:70px; font-size:.95rem}
+  .pad.adv{gap:6px}
+  .pad.adv .ctl{font-size:.82rem; padding:2px}
+  .pad.adv .ctl.gas{font-size:1.1rem}
   .keys{display:none}
 }
 @media (hover:none){.keys{display:none}}
@@ -95,6 +109,7 @@ kbd{font-family:inherit; font-weight:600; background:var(--card); border:2px sol
       <button class="small-btn" id="easy" type="button" aria-pressed="false" title="Lätt läge: längre hoj med färgade hjul">Nivå: Normal</button>
       <button class="small-btn" id="speak" type="button">Läs upp</button>
       <button class="small-btn" id="snd" type="button" aria-pressed="true">Ljud på</button>
+      <button class="small-btn" id="toflag" type="button" hidden title="Tillbaka till senaste flaggan">Till flaggan</button>
       <button class="small-btn" id="restart" type="button">Börja om</button>
     </div>
   </header>
@@ -122,13 +137,14 @@ kbd{font-family:inherit; font-weight:600; background:var(--card); border:2px sol
     </div>
   </div>
 
-  <div class="pad" aria-label="Styrknappar">
-    <button class="ctl" type="button" data-k="back" aria-label="Luta bakåt"><b>↺</b>Luta bakåt</button>
-    <button class="ctl" type="button" data-k="fwd" aria-label="Luta framåt"><b>↻</b>Luta framåt</button>
+  <div class="pad" id="pad" aria-label="Styrknappar">
+    <button class="ctl" type="button" data-k="back" aria-label="Luta bakåt"><b>↺</b><span>Luta bakåt</span></button>
+    <button class="ctl" type="button" data-k="fwd" aria-label="Luta framåt"><b>↻</b><span>Luta framåt</span></button>
     <button class="ctl brake" type="button" data-k="brake" aria-label="Bromsa"><b>■</b>Broms</button>
+    <button class="ctl turn" type="button" data-k="turn" aria-label="Vänd"><b>⇄</b>Vänd</button>
     <button class="ctl gas" type="button" data-k="gas" aria-label="Gasa"><b>▶</b>Gasa</button>
   </div>
-  <p class="keys">Tangenter: <kbd>↑</kbd> gasa, <kbd>↓</kbd> bromsa, <kbd>←</kbd> <kbd>→</kbd> luta bakåt och framåt, <kbd>R</kbd> börja om.</p>
+  <p class="keys">Tangenter: <kbd>↑</kbd> gasa, <kbd>↓</kbd> bromsa, <kbd>←</kbd> <kbd>→</kbd> luta bakåt och framåt, <kbd>R</kbd> börja om.<span id="advkeys" hidden> På äventyrsbanorna: <kbd>V</kbd> vänd, <kbd>F</kbd> tillbaka till flaggan.</span></p>
 </div>
 
 <script src="spelhornan.js"></script>
@@ -191,11 +207,56 @@ const LEVELS=[
   ['slope',300,-80],['flat',450],['ramp',300,80],['gap',300,70],['slope',400,50],['flat',200],['goal']]}
 ];
 
+/* ---------- Äventyrsbanor ----------
+   Marken byggs som vanligt med ops (börjar vid x=0, höjd 0). ob = saker som ställs ut på fasta platser.
+   x räknas från starten och h är höjden över startmarken (uppåt är plus).
+   plat x,h,x,h,...  plankor att köra på; man kan hoppa upp genom dem underifrån
+   lift x1,x2,h1,h2,sek = hiss   ras x1,x2,h = bro som rasar strax efter att man nuddat den
+   tramp x1,x2,h,kraft = studsmatta   ball x,h,r = gummiboll   loop x,r = loop på marken
+   boost x1,x2,h,riktning = fartpilar   stop x,h,höjd = däckstapel   key x,h = nyckel
+   cp x,h,riktning = kontrollflagga   goal x,h = mål (öppnas när alla nycklar är tagna)   sign x,h,text = skylt
+   Kontrollera banorna med: node verktyg/hojhoppet-aventyr.mjs */
+const AVENTYR=[
+ {id:'a-studs',adv:1,name:'Studsmattorna',hint:'Kör på studsmattan med gasen i, så studsar du upp på plankorna. Ta båda nycklarna!',par:13,ops:[['flat',3400],['wall',300]],ob:[
+  ['sign',330,0,'Studsa!'],['tramp',500,630,12,560],['plat',700,110,1150,110],['key',950,160],['cp',1300,0],
+  ['tramp',1500,1630,12,600],['plat',1700,130,2000,130],['tramp',2040,2170,140,560],['plat',2240,240,2700,240,3050,0],['key',2480,290],['goal',3180,0]]},
+ {id:'a-vand',adv:1,name:'Vänd om!',hint:'Hämta nyckeln, tryck på Vänd och kör upp på plankan ovanför. Målet är tillbaka vid starten, en våning upp!',par:15,ops:[
+  ['flat',500],['hill',300,40],['flat',200],['hill',300,40],['flat',900],['wall',400]],ob:[
+  ['plat',60,150,1350,150,1750,0],['stop',60,150,60],['sign',1900,0,'Vänd!'],['cp',2010,0,-1],['key',2120,45],['goal',150,150]]},
+ {id:'a-zick',adv:1,name:'Zickzacktornet',hint:'Kör upp genom tornet, våning för våning. Vänd vid varje vägg och ta alla nycklar.',par:22,ops:[['flat',1400],['wall',700]],ob:[
+  ['plat',-118,140,650,140,1000,0],['plat',180,140,530,280,1400,280],['plat',-118,420,650,420,1000,280],
+  ['key',1330,45],['cp',1200,0,-1],['key',-60,185],['cp',100,140,1],['key',1330,325],['cp',1200,280,-1],['goal',-60,420]]},
+ {id:'a-boll',adv:1,name:'Studsa över sjön',hint:'Studsa från matta till matta över vattnet och ta spjärn mot gummibollarna. Håll gasen inne!',par:18,ops:[
+  ['flat',600],['gap',900,0],['flat',700],['gap',420,0],['flat',600],['gap',760,0],['flat',700],['wall',300]],ob:[
+  ['tramp',700,840,6,470],['tramp',980,1120,6,470],['tramp',1260,1400,6,470],['key',1190,130],['cp',1600,0],
+  ['sign',2000,0,'Fart!'],['ball',2290,-62,55],['ball',2410,-62,55],['ball',2530,-62,55],['key',2410,130],['cp',2720,0],
+  ['tramp',3300,3440,4,500],['tramp',3570,3700,60,560],['plat',3790,150,4100,150,4400,0],['key',3950,195],['goal',4480,0]]},
+ {id:'a-loop',adv:1,name:'Loopbanan',hint:'Fartpilarna ger superfart. Håll gasen inne genom loopen, vänd vid väggen och kör loopen hem igen!',par:20,ops:[['flat',3100],['wall',400]],ob:[
+  ['sign',330,0,'Full gas!'],['boost',480,640,0,1],['loop',900,110],['cp',1250,0],['boost',1750,1910,0,1],['loop',2150,130],
+  ['key',3000,45],['cp',2850,0,-1],['boost',2440,2600,0,-1],['key',2150,215],['goal',1420,0]]},
+ {id:'a-hiss',adv:1,name:'Hissarna',hint:'Kör ut på den gula hissen och bromsa. Vänta tills du är uppe och kör sedan vidare.',par:38,ops:[
+  ['flat',900],['wall',260],['flat',500],['slope',500,260],['flat',900],['wall',700]],ob:[
+  ['sign',420,0,'Hiss'],['lift',620,898,0,260,8],['cp',1000,260],['key',1200,305],['cp',2450,0,-1],['key',2730,45],
+  ['lift',2000,2280,0,420,9],['plat',1000,420,1990,420],['stop',1000,420,60],['key',1600,465],['goal',1080,420]]},
+ {id:'a-ras',adv:1,name:'Rasbroarna',hint:'Stenbroarna rasar strax efter att du har kört på dem. Stanna inte! De kommer tillbaka efter en stund.',par:20,ops:[
+  ['flat',500],['gap',800,0],['flat',500],['slope',250,-90],['flat',100],['gap',760,90],['flat',800],['wall',600]],ob:[
+  ['sign',330,0,'Stanna inte!'],['ras',500,698,0],['ras',702,898,0],['ras',902,1098,0],['ras',1102,1300,0],['cp',1400,0],
+  ['ras',2150,2398,90],['ras',2402,2648,60],['ras',2652,2910,30],['key',2520,125],['cp',3300,0,-1],['key',3640,45],
+  ['plat',2350,190,2780,190,3250,0],['ras',1920,2118,190],['ras',2122,2330,190],['plat',1300,190,1900,190],['stop',1300,190,60],['key',1650,235],['goal',1380,190]]},
+ {id:'a-mastare',adv:1,name:'Äventyrsmästaren',hint:'Allt på en gång: loop, studsmattor, rasbro, hiss och vändningar. Lycka till!',par:44,ops:[
+  ['flat',1900],['gap',600,0],['flat',1300],['wall',800]],ob:[
+  ['boost',420,580,0,1],['loop',820,110],['cp',1150,0],['tramp',1420,1550,12,560],['plat',1630,110,1890,110],['ras',1900,2190,110],['ras',2200,2490,110],
+  ['key',2190,155],['cp',2700,0],['key',3720,45],['lift',3250,3530,0,300,8],
+  ['plat',2500,300,3240,300],['cp',3100,300,-1],['tramp',2330,2460,290,560],['plat',1600,400,2260,400],['stop',1600,400,60],['key',1720,445],
+  ['ball',2020,-50,50],['ball',2200,-50,50],['ball',2380,-50,50],['plat',1960,400,2300,520,3500,520],['stop',3500,520,60],['key',2900,565],['goal',3330,520]]}
+];
+LEVELS.push(...AVENTYR);
+
 function buildLevel(L){
   const P=[];let x=-500,y=0;
   const pits=[],cps=[],signs=[],deco=[];let goal=0;
   const pt=(px,py)=>{P.push({x:px,y:py});x=px;y=py;};
-  pt(x,y);
+  if(L.adv){pt(x,-500);pt(-121,-500);pt(-120,0);}else pt(x,y);
   const curve=(len,f,step)=>{const n=Math.max(2,Math.ceil(len/(step||10)));const x0=x,y0=y;for(let i=1;i<=n;i++){const t=i/n;pt(x0+len*t,y0+f(t));}};
   const ops={
     flat:len=>pt(x+len,y),
@@ -210,19 +271,35 @@ function buildLevel(L){
     stairs:(n,w,h)=>{const b=Math.max(10,Math.abs(h)*1.5);for(let i=0;i<n;i++){pt(x+b,y-h);pt(x+w-b,y);}},
     cp:()=>cps.push(x),
     sign:txt=>signs.push({x:x,y:y,text:txt}),
+    wall:h=>pt(x+1,y-h),
     goal:()=>{goal=x;}
   };
-  ops.flat(500);
+  if(L.adv)ops.flat(120);else ops.flat(500);
   for(const o of L.ops)ops[o[0]](...o.slice(1));
   pt(x+1400,y);
-  return {P,pits,cps,signs,deco,goal,start:0};
+  const T={P,pits,cps,signs,deco,goal,start:0,t:0,adv:!!L.adv,ev:[],plats:[],tramps:[],balls:[],loops:[],boosts:[],stops:[],keys:[],flags:[],goalAt:null};
+  for(const [k,...a] of L.ob||[]){
+    if(k==='plat'){const pts=[];for(let i=0;i<a.length;i+=2)pts.push({x:a[i],y:-a[i+1]});T.plats.push({k,pts,off:0,sv:0});}
+    else if(k==='lift')T.plats.push({k,pts:[{x:a[0],y:-a[2]},{x:a[1],y:-a[2]}],off:0,sv:0,rise:a[3]-a[2],per:a[4]});
+    else if(k==='ras')T.plats.push({k,pts:[{x:a[0],y:-a[2]},{x:a[1],y:-a[2]}],off:0,sv:0,hit:-1});
+    else if(k==='tramp')T.tramps.push({x1:a[0],x2:a[1],y:-a[2],pow:a[3],sq:0});
+    else if(k==='ball')T.balls.push({x:a[0],y:-a[1],r:a[2],sq:0});
+    else if(k==='loop')T.loops.push({x:a[0],r:a[1],y:groundY({P},a[0])-a[1]});
+    else if(k==='boost')T.boosts.push({x1:a[0],x2:a[1],y:-a[2],d:a[3]});
+    else if(k==='stop')T.stops.push({x:a[0],y2:-a[1],y1:-a[1]-a[2]});
+    else if(k==='key')T.keys.push({x:a[0],y:-a[1],got:false});
+    else if(k==='cp')T.flags.push({x:a[0],y:-a[1],d:a[2]||1});
+    else if(k==='goal')T.goalAt={x:a[0],y:-a[1]};
+    else if(k==='sign')signs.push({x:a[0],y:-a[1],text:a[2]});
+  }
+  return T;
 }
 
 /* ---------- Fysik ----------
    Hojen är tre punkter (bakhjul, framhjul, förarens huvud) som hålls ihop av stänger.
    Hjulen är cirklar som rullar mot marken. Om huvudet nuddar marken blir det vurpa. */
 const PH={G:800,WR:15,HALF:28,EASYHALF:42,UP:44,BACK:6,HR:11,ENGINE:1150,MAXV:580,BRAKE:.09,REV:-140,LEAN:1150,LEANRATE:4.5,DT:1/120,IT:8,
-  SK:300,SC:14,TRAVEL:9}; // SK/SC = fjäderns styvhet och dämpning, TRAVEL = hur långt fjädringen kan tryckas ihop
+  SK:300,SC:14,TRAVEL:9,BOOSTV:780}; // SK/SC = fjäderns styvhet och dämpning, TRAVEL = hur långt fjädringen kan tryckas ihop
 
 function nearest(T,cx,cy){
   // Närmaste markpunkt: returnerar signerat avstånd s (negativt = inne i marken) och normal ut från marken.
@@ -248,19 +325,121 @@ function groundY(T,x){
     if(a.x<=x&&b.x>=x){const t=(x-a.x)/(b.x-a.x);y=Math.min(y,a.y+t*(b.y-a.y));}}
   return y;
 }
-function makeBike(T,x,half){
+function makeBike(T,x,half,dir,sy){
+  dir=dir||1; // 1 = åt höger, -1 = åt vänster; sy = underlagets y om hojen inte ska stå på marken
   half=half||PH.HALF; // halva hjulavståndet; lätt läge har längre hoj med hjulen längre isär
-  const yr=groundY(T,x-half)-PH.WR-1,yf=groundY(T,x+half)-PH.WR-1;
+  const yr=(sy===undefined?groundY(T,x-half):sy)-PH.WR-1,yf=(sy===undefined?groundY(T,x+half):sy)-PH.WR-1;
   const dx=2*half,dy=yf-yr,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
   const mx=x,my=(yr+yf)/2,nx=uy,ny=-ux; // nx,ny pekar uppåt från hojen
-  const pR={x:mx-ux*half,y:my-uy*half},pF={x:mx+ux*half,y:my+uy*half};
-  const pH={x:mx+nx*PH.UP-ux*PH.BACK,y:my+ny*PH.UP-uy*PH.BACK};
-  const pts=[pR,pF,pH].map((p,i)=>({x:p.x,y:p.y,px:p.x,py:p.y,m:i===2?1.6:1}));
+  const hd=half*dir,bk=PH.BACK*dir;
+  const pR={x:mx-ux*hd,y:my-uy*hd},pF={x:mx+ux*hd,y:my+uy*hd};
+  const pH={x:mx+nx*PH.UP-ux*bk,y:my+ny*PH.UP-uy*bk};
+  const pts=[pR,pF,pH].map((p,i)=>({x:p.x,y:p.y,px:p.x,py:p.y,m:i===2?1.6:1,on:[],lp:null}));
   // stången mellan hjulen är stel, stängerna upp till föraren är fjädrar (dämpare)
   const L=[[0,1],[0,2],[1,2]].map(([a,b])=>({a,b,len:Math.hypot(pts[a].x-pts[b].x,pts[a].y-pts[b].y),spring:b===2}));
-  return {p:pts,L,spin:[0,0],con:[null,null],air:0,half,lean:0};
+  return {p:pts,L,spin:[0,0],con:[null,null],air:0,half,lean:0,dir,bc:0};
+}
+function turnBike(b){
+  // Vänd: hjulen byter roll och föraren flyttas till andra sidan, farten behålls
+  const [R,F,H]=b.p,dx=F.x-R.x,dy=F.y-R.y,l=Math.hypot(dx,dy)||1,mx=dx/l*2*PH.BACK,my=dy/l*2*PH.BACK;
+  H.x+=mx;H.px+=mx;H.y+=my;H.py+=my;
+  b.p=[F,R,H];b.con.reverse();b.spin.reverse();b.dir=-b.dir;
+}
+/* ---------- Saker på äventyrsbanorna ---------- */
+function platS(pl,x,y){ // avstånd över plankan (minus = under), null utanför kanterna
+  const A=pl.pts,n=A.length;
+  if(x<A[0].x)return {s:A[0].y+pl.off-y,out:true};
+  if(x>A[n-1].x)return {s:A[n-1].y+pl.off-y,out:true};
+  let i=0;while(i<n-2&&x>A[i+1].x)i++;
+  const a=A[i],b=A[i+1],dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);
+  return {s:(a.y+dy*(x-a.x)/dx+pl.off-y)*dx/l,nx:dy/l,ny:-dx/l,out:false};
+}
+function bodyVel(b){let x=0,y=0,m=0;for(const q of b.p){x+=(q.x-q.px)*q.m;y+=(q.y-q.py)*q.m;m+=q.m;}return {x:x/m/PH.DT,y:y/m/PH.DT};}
+function kick(b,v,vx,vy,keep){ // ger hela hojen en ny fart; keep = hur mycket av snurren som blir kvar
+  for(const q of b.p){const rx=q.x-q.px-v.x*PH.DT,ry=q.y-q.py-v.y*PH.DT;q.px=q.x-vx*PH.DT-rx*keep;q.py=q.y-vy*PH.DT-ry*keep;}
+}
+function moveThings(T){
+  T.t+=PH.DT;
+  for(const p of T.plats){
+    const o=p.off;
+    if(p.k==='lift')p.off=-p.rise*(1-Math.cos(2*Math.PI*T.t/p.per))/2;
+    else if(p.k==='ras'&&p.hit>=0){const t=T.t-p.hit;p.off=t<.55?0:t<3.5?700*(t-.55)*(t-.55):0;if(t>=3.5)p.hit=-1;}
+    p.sv=p.off-o;if(p.k==='ras'&&p.hit<0)p.sv=0;
+  }
+  for(const a of [T.tramps,T.balls])for(const o of a)o.sq=Math.max(0,o.sq-PH.DT*3);
+}
+function advBefore(b,T,inp){ // körs en gång per steg, innan hjulen trycks ut ur underlaget
+  const W=b.p;b.bc=Math.max(0,b.bc-PH.DT);
+  // vilka plankor är varje punkt ovanför?
+  T.plats.forEach((pl,i)=>{
+    const s=W.map(q=>platS(pl,q.px,q.py).s);
+    W.forEach((q,w)=>{const R=w===2?PH.HR:PH.WR;if(s[w]>=R-1)q.on[i]=true;else if(s[w]<0)q.on[i]=false;});
+    // hjälp: står ena hjulet redan på plankan får det andra komma upp om det nästan nådde fram
+    for(let w=0;w<2;w++)if(!W[w].on[i]&&W[1-w].on[i]&&s[w]>2)W[w].on[i]=true;
+  });
+  for(const q of [W[0],W[1]])T.loops.forEach((l,i)=>{
+    const th=Math.atan2(q.x-l.x,q.y-l.y);
+    if(q.lp&&q.lp.i===i){
+      let d=th-q.lp.th;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;
+      q.lp.phi+=d;q.lp.th=th;if(q.lp.phi<0||q.lp.phi>2*Math.PI)q.lp=null;
+    }else if(!q.lp&&q.y>l.y+l.r*.6&&q.y<l.y+l.r){
+      if(q.px<=l.x&&q.x>l.x)q.lp={i,phi:th,th};else if(q.px>=l.x&&q.x<l.x)q.lp={i,phi:2*Math.PI+th,th};
+    }
+  });
+  for(const t of T.tramps)for(let w=0;w<2&&b.bc<=0;w++){
+    const q=W[w];if(q.x<t.x1||q.x>t.x2)continue;
+    const s=t.y-q.y;if(s>PH.WR+1||s<-14)continue;
+    const v=bodyVel(b);if(v.y<-60)continue;
+    let vx=Math.max(-360,Math.min(360,v.x));
+    if(inp.gas&&vx*b.dir<220)vx=220*b.dir;
+    kick(b,v,vx,-t.pow,.3);t.sq=1;b.bc=.2;T.ev.push('boing');
+  }
+  for(const o of T.balls)for(let w=0;w<3&&b.bc<=0;w++){
+    const q=W[w],R=o.r+(w===2?PH.HR+3:PH.WR),dx=q.x-o.x,dy=q.y-o.y,d=Math.hypot(dx,dy)||1;if(d>R)continue;
+    const nx=dx/d,ny=dy/d,v=bodyVel(b),vn=v.x*nx+v.y*ny,k=Math.max(420,-vn*.9)-vn;
+    if(vn>50)continue;
+    let vx=v.x+nx*k;if(inp.gas&&ny<-.2&&vx*b.dir<240)vx=240*b.dir; // träffar man ovansidan med gas i fortsätter man framåt
+    kick(b,v,vx,v.y+ny*k,.3);o.sq=1;b.bc=.12;T.ev.push('boing');
+  }
+  for(const o of T.boosts)for(let w=0;w<2;w++){
+    const q=W[w];if(q.x<o.x1||q.x>o.x2||Math.abs(q.y+PH.WR-o.y)>8)continue;
+    const v=bodyVel(b);if(v.x*o.d<20||v.x*o.d>PH.BOOSTV)continue;
+    if(!o.t||T.t-o.t>.6)T.ev.push('boost');o.t=T.t;
+    for(const p of W)p.px-=o.d*2200*PH.DT*PH.DT;
+  }
+}
+function hitWheel(b,w,n,sv){
+  const q=b.p[w],pen=PH.WR-n.s,vx=q.x-q.px,vy=q.y-q.py-sv,vn=vx*n.nx+vy*n.ny;
+  q.x+=n.nx*pen;q.y+=n.ny*pen;
+  const tvx=vx-vn*n.nx,tvy=vy-vn*n.ny,bounce=vn<0?-vn*.12:vn;
+  q.px=q.x-(tvx+bounce*n.nx);q.py=q.y-(tvy+bounce*n.ny+sv);
+  b.con[w]=n;
+}
+function advCollide(b,T,w){
+  const q=b.p[w];
+  T.plats.forEach((pl,i)=>{
+    if(!q.on[i])return;const n=platS(pl,q.x,q.y);if(n.out)return;
+    if(n.s<PH.WR){hitWheel(b,w,n,pl.sv);if(pl.k==='ras'&&pl.hit<0){pl.hit=T.t;T.ev.push('knak');}}
+    else if(n.s<PH.WR+1.5&&!b.con[w])b.con[w]=n;
+  });
+  if(q.lp){const l=T.loops[q.lp.i],dx=l.x-q.x,dy=l.y-q.y,d=Math.hypot(dx,dy)||1,n={s:l.r-d,nx:dx/d,ny:dy/d};
+    if(n.s<PH.WR)hitWheel(b,w,n,0);else if(n.s<PH.WR+1.5&&!b.con[w])b.con[w]=n;}
+  for(const o of T.stops){
+    const y=Math.max(o.y1,Math.min(o.y2,q.y)),dx=q.x-o.x,dy=q.y-y,d=Math.hypot(dx,dy)||1,R=PH.WR+9;
+    if(d<R){const c=b.con[w];hitWheel(b,w,{s:d-9,nx:dx/d,ny:dy/d},0);b.con[w]=c;}
+  }
+}
+function advAfter(b,T){
+  const [R,F,H]=b.p;
+  for(let i=0;i<T.plats.length;i++)if(H.on[i]&&(R.on[i]||F.on[i])){const n=platS(T.plats[i],H.x,H.y);if(!n.out&&n.s<PH.HR)return 'crash';}
+  for(const q of [R,F])if(q.lp){const l=T.loops[q.lp.i],d=Math.hypot(H.x-l.x,H.y-l.y);if(d>l.r-PH.HR&&d<l.r)return 'crash';}
+  for(const k of T.keys)if(!k.got&&b.p.some(q=>Math.hypot(q.x-k.x,q.y-k.y)<40)){k.got=true;T.ev.push('key');}
+  T.flags.forEach((f,i)=>{if(i!==T.flag&&!f.used&&[R,F].some(q=>Math.abs(q.x-f.x)<22&&q.y<f.y&&q.y>f.y-60)){f.used=true;T.flag=i;T.ev.push('cp');}});
+  const g=T.goalAt;T.atGoal=!!g&&[R,F].some(q=>q.x>g.x&&q.x<g.x+84&&q.y<g.y+4&&q.y>g.y-90);
+  return T.atGoal&&T.keys.every(k=>k.got)?'goal':null;
 }
 function stepBike(b,T,inp){
+  if(T.adv)moveThings(T);
   const dt=PH.DT,dt2=dt*dt,[R,F,H]=b.p;
   // fjädrar med dämpning mellan hjulen och föraren
   for(const c of b.L){if(!c.spring)continue;
@@ -270,7 +449,7 @@ function stepBike(b,T,inp){
     A.x-=ux*f/A.m*dt2;A.y-=uy*f/A.m*dt2;B.x+=ux*f/B.m*dt2;B.y+=uy*f/B.m*dt2;}
   for(const q of b.p){const vx=(q.x-q.px)*.9993,vy=(q.y-q.py)*.9993;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy+PH.G*dt2;}
   let ax=F.x-R.x,ay=F.y-R.y;const al=Math.hypot(ax,ay);ax/=al;ay/=al;
-  const px=-ay,py=ax; // pekar "nedåt" från hojen
+  const px=-ay,py=ax; // pekar "nedåt" från hojen (uppåt när den är vänd åt vänster, så att lutningen alltid blir medurs)
   // motor och broms verkar bara när hjulet nuddar marken
   for(let w=0;w<2;w++){
     const c=b.con[w];if(!c)continue;const q=b.p[w];
@@ -293,9 +472,10 @@ function stepBike(b,T,inp){
   if(Math.abs(b.lean)>.01){
     const k=b.lean*PH.LEAN*dt2*(b.con[0]||b.con[1]?.8:1);
     F.x+=px*k;F.y+=py*k;R.x-=px*k;R.y-=py*k;
-    H.x+=ax*k*.4;H.y+=ay*k*.4;
+    H.x+=ax*k*.4*b.dir;H.y+=ay*k*.4*b.dir;
   }
   b.con=[null,null];
+  if(T.adv)advBefore(b,T,inp);
   for(let it=0;it<PH.IT;it++){
     for(const c of b.L){
       const A=b.p[c.a],B=b.p[c.b],dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy)||1e-6;
@@ -306,13 +486,9 @@ function stepBike(b,T,inp){
     }
     for(let w=0;w<2;w++){
       const q=b.p[w],n=nearest(T,q.x,q.y);
-      if(n.s<PH.WR){
-        const pen=PH.WR-n.s,vx=q.x-q.px,vy=q.y-q.py,vn=vx*n.nx+vy*n.ny;
-        q.x+=n.nx*pen;q.y+=n.ny*pen;
-        const tvx=vx-vn*n.nx,tvy=vy-vn*n.ny,bounce=vn<0?-vn*.12:vn;
-        q.px=q.x-(tvx+bounce*n.nx);q.py=q.y-(tvy+bounce*n.ny);
-        b.con[w]=n;
-      }else if(n.s<PH.WR+1.5&&!b.con[w])b.con[w]=n;
+      if(n.s<PH.WR)hitWheel(b,w,n,0);
+      else if(n.s<PH.WR+1.5&&!b.con[w])b.con[w]=n;
+      if(T.adv)advCollide(b,T,w);
     }
   }
   // hjulens snurr (bara för utseendet)
@@ -321,11 +497,15 @@ function stepBike(b,T,inp){
   const h=nearest(T,H.x,H.y);
   if(h.s<PH.HR)return 'crash';
   for(const pt of b.p)for(const pit of T.pits)if(pt.x>pit.x1&&pt.x<pit.x2&&pt.y>pit.w)return 'splash';
+  if(T.adv)return advAfter(b,T);
   if(R.x>T.goal+8)return 'goal';
   return null;
 }
 function bikeAngle(b){return Math.atan2(b.p[1].y-b.p[0].y,b.p[1].x-b.p[0].x);}
 function bikeVel(b){const R=b.p[0];return {x:(R.x-R.px)/PH.DT,y:(R.y-R.py)/PH.DT};}
+function surfaceY(T,x,y){ // underlaget närmast under punkten, även plankor
+  let g=groundY(T,x);for(const p of T.plats){const n=platS(p,x,y);if(!n.out&&n.s>-4){const yy=y+n.s/Math.abs(n.ny);if(yy<g)g=yy;}}return g;
+}
 function slopeAt(T,x){return Math.atan2(groundY(T,x+12)-groundY(T,x-12),24);}
 function starsFor(L,ms){const s=ms/1000;return s<=L.par?3:s<=L.par*1.35?2:1;}
 /*PURE-END*/
@@ -344,7 +524,8 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e)
 
 let cur=0,T=null,bike=null,state='ready',simT=0,acc=0,last=0,cpIdx=-1,crashT=0,crashMsg='',flash=0;
 let cam={x:0,y:0},sound=true,startX=0;
-const inp={gas:false,brake:false,back:false,fwd:false};
+const inp={gas:false,brake:false,back:false,fwd:false,turn:false};
+let turnA=0,msg='',msgT=0; // turnA = vändningens animation, msg = kort text på spelplanen
 
 /* ---------- Ljud ---------- */
 let ac=null,eng=null;
@@ -386,31 +567,42 @@ function engine(on,speed){
 
 /* ---------- Banval ---------- */
 function buildLevelBar(){
-  const bar=$('levels');bar.innerHTML='';
+  const bar=$('levels'),adv=!!LEVELS[cur].adv;bar.innerHTML='';
+  [['Klassiska',false],['Äventyr',true]].forEach(([t,a])=>{
+    const b=document.createElement('button');b.type='button';b.className='lvl tab';b.textContent=t;b.setAttribute('aria-pressed',String(a===adv));
+    b.onclick=()=>{if(a!==adv)loadLevel(firstLevel(a));};bar.appendChild(b);
+  });
+  let nr=0;
   LEVELS.forEach((L,i)=>{
+    if(!!L.adv!==adv)return;nr++;
     const b=document.createElement('button');b.type='button';b.className='lvl';
     const s=(saved[L.id]&&saved[L.id].s)||0;
-    b.innerHTML=(i+1)+'<span>'+'★'.repeat(s)+'☆'.repeat(3-s)+'</span>';
-    b.setAttribute('aria-label','Bana '+(i+1)+', '+L.name+', '+s+' av 3 stjärnor');
+    b.innerHTML=nr+'<span>'+'★'.repeat(s)+'☆'.repeat(3-s)+'</span>';
+    b.setAttribute('aria-label',label(i)+', '+s+' av 3 stjärnor');
     if(i===cur)b.setAttribute('aria-current','true');
     b.onclick=()=>{loadLevel(i);b.blur();};
     bar.appendChild(b);
+    if(i===cur&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=b.offsetLeft-bar.offsetLeft-bar.clientWidth/2+30;
   });
 }
+function label(i){const L=LEVELS[i],n=LEVELS.slice(0,i+1).filter(l=>!!l.adv===!!L.adv).length;return (L.adv?'Äventyr ':'Bana ')+n+': '+L.name;}
+function firstLevel(adv){let f=-1;for(let i=0;i<LEVELS.length;i++){if(!!LEVELS[i].adv!==adv)continue;if(f<0)f=i;if(!(saved[LEVELS[i].id]&&saved[LEVELS[i].id].s>0))return i;}return f;}
 function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0');}
 function loadLevel(i){
-  cur=i;const L=LEVELS[i];T=buildLevel(L);
-  $('lvlname').textContent='Bana '+(i+1)+': '+L.name;
-  $('rtitle').textContent='Bana '+(i+1)+': '+L.name;
+  cur=i;const L=LEVELS[i];
+  $('pad').classList.toggle('adv',!!L.adv);$('toflag').hidden=!L.adv;$('advkeys').hidden=!L.adv;
+  $('lvlname').textContent=label(i);
+  $('rtitle').textContent=label(i);
   const best=saved[L.id];
   $('rhint').textContent=L.hint+' Tre stjärnor om du kommer i mål på '+fmt(L.par*1000)+' eller snabbare.'+(best?' Ditt bästa: '+fmt(best.t)+'.':'');
   buildLevelBar();
   reset();
 }
 function reset(){
+  T=buildLevel(LEVELS[cur]);T.flag=-1;msg='';msgT=0;turnA=0;
   cpIdx=-1;simT=0;acc=0;state='ready';crashT=0;flash=0;
   bike=makeBike(T,T.start+40,half());startX=T.start+40;
-  cam.x=bike.p[0].x+150;cam.y=bike.p[0].y-60;
+  cam.x=bike.p[0].x+150;cam.y=bike.p[0].y-60;leanLabels();
   $('win').hidden=true;$('ready').hidden=false;
 }
 function go(){
@@ -418,9 +610,34 @@ function go(){
   audio();state='run';$('ready').hidden=true;last=performance.now();
 }
 function respawn(){
+  if(T.adv){
+    const f=T.flag>=0?T.flags[T.flag]:null;
+    bike=f?makeBike(T,f.x,half(),f.d,f.y):makeBike(T,startX,half());
+    for(const p of T.plats)if(p.k==='ras'){p.hit=-1;p.off=0;p.sv=0;}
+    turnA=0;state='run';leanLabels();return;
+  }
   const x=cpIdx>=0?T.cps[cpIdx]:startX;
   bike=makeBike(T,x+40,half());state='run';
 }
+function toFlag(){if(T.adv&&(state==='run'||state==='crash'))respawn();}
+function leanLabels(){ // vänsterknappen lutar alltid moturs, så texterna byter plats när hojen vänt
+  const d=bike.dir,t=d>0?['Luta bakåt','Luta framåt']:['Luta framåt','Luta bakåt'];
+  ['back','fwd'].forEach((k,i)=>{padBtn[k].querySelector('span').textContent=t[i];padBtn[k].setAttribute('aria-label',t[i]);});
+}
+function doTurn(){if(!T.adv||state!=='run'||turnA>.08)return;turnBike(bike);turnA=.22;tone(420,.1,'triangle',.06);tone(620,.1,'triangle',.05,.06);leanLabels();}
+function events(){
+  for(const e of T.ev){
+    if(e==='boing'){tone(180,.16,'sine',.14);tone(420,.2,'sine',.09,.07);}
+    else if(e==='key'){tone(988,.12,'triangle',.08);tone(1319,.22,'triangle',.08,.1);
+      const n=T.keys.filter(k=>!k.got).length;say(n?'Nyckel! '+n+' kvar':'Målet är öppet!');}
+    else if(e==='knak')noise(.25,.1);
+    else if(e==='boost'){tone(300,.12,'sawtooth',.04);tone(600,.2,'sawtooth',.04,.08);}
+    else if(e==='cp'){flash=1.2;tone(880,.12,'sine',.07);tone(1320,.18,'sine',.06,.1);}
+  }
+  T.ev.length=0;
+  if(T.atGoal&&T.keys.some(k=>!k.got)&&msgT<=0)say('Ta alla nycklar först!');
+}
+function say(t){msg=t;msgT=1.6;}
 function finish(){
   state='win';engine(false);
   const L=LEVELS[cur],ms=Math.round(simT*1000),s=starsFor(L,ms);
@@ -428,7 +645,7 @@ function finish(){
   saved[L.id]={s:Math.max(prev.s,s),t:Math.min(prev.t,ms)};persist();
   try{
     if(window.Spelhornan&&typeof Spelhornan.rapportera==='function')
-      Spelhornan.rapportera('hojhoppet','bana-'+L.id,{poang:s,max:3,tid:ms,namn:'Bana '+(cur+1)+': '+L.name});
+      Spelhornan.rapportera('hojhoppet','bana-'+L.id,{poang:s,max:3,tid:ms,namn:label(cur)});
   }catch(e){}
   $('wstars').innerHTML=[0,1,2].map(k=>'<i'+(k<s?'':' class="off"')+'>★</i>').join('');
   let t='Din tid: '+fmt(ms)+'.';
@@ -452,6 +669,7 @@ function tick(now){
       if(state==='crash'){crashT-=PH.DT;if(crashT<=0)respawn();continue;}
       const res=stepBike(bike,T,{gas:inp.gas,brake:inp.brake,lean:(inp.fwd?1:0)-(inp.back?1:0)});
       const fx=bike.p[1].x;
+      if(T.adv)events();
       while(cpIdx+1<T.cps.length&&fx>T.cps[cpIdx+1]){cpIdx++;flash=1.2;tone(880,.12,'sine',.07);tone(1320,.18,'sine',.06,.1);}
       if(res==='goal'){finish();break;}
       if(res==='crash'||res==='splash'){
@@ -462,7 +680,7 @@ function tick(now){
     }
     engine(state==='run',bikeVel(bike).x);
   }else engine(false);
-  if(flash>0)flash-=dt;
+  if(flash>0)flash-=dt;if(msgT>0)msgT-=dt;if(turnA>0)turnA-=dt;
   draw(dt);
   requestAnimationFrame(tick);
 }
@@ -485,7 +703,7 @@ function draw(dt){
   const z=Math.max(.4,Math.min(1.25,Hh/500,W/650)); // zoom: hur många pixlar per världsenhet (lite utzoomat så att man ser långa hopp)
   // kamera
   const [R,F]=bike.p,mx=(R.x+F.x)/2,my=(R.y+F.y)/2,v=bikeVel(bike);
-  const tx=mx+Math.max(-60,Math.min(170,v.x*.35))+W*.08/z,ty=my-40;
+  const tx=mx+Math.max(-60,Math.min(170,v.x*.35))+W*.08/z*bike.dir,ty=my-40;
   const k=state==='ready'?1:Math.min(1,dt*4);
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*Math.min(1,k*1.4);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -530,6 +748,7 @@ function draw(dt){
       ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+d.h*.9,d.y-d.h);ctx.lineTo(d.x+d.w-d.h*.9,d.y-d.h);ctx.lineTo(d.x+d.w,d.y);ctx.closePath();ctx.fill();ctx.stroke();
       ctx.beginPath();ctx.moveTo(d.x+6,d.y-d.h+4);ctx.lineTo(d.x+d.w-6,d.y-4);ctx.moveTo(d.x+d.w-6,d.y-d.h+4);ctx.lineTo(d.x+6,d.y-4);ctx.stroke();
     }}
+  if(T.adv)drawThings(x0,x1,yBot);
   // skyltar
   ctx.font='600 18px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const s of T.signs){if(s.x<x0||s.x>x1)continue;
@@ -543,17 +762,19 @@ function draw(dt){
     ctx.fillStyle=ci<=cpIdx?'#22a152':'#ff7a3d';ctx.beginPath();ctx.moveTo(x+2,y-70);ctx.lineTo(x+36,y-60);ctx.lineTo(x+2,y-50);ctx.closePath();ctx.fill();});
   // start och mål
   checker(startX-30,groundY(T,startX-30),false);
-  checker(T.goal,groundY(T,T.goal),true);
+  if(T.adv)checker(T.goalAt.x,T.goalAt.y,true,T.keys.some(k=>!k.got));else checker(T.goal,groundY(T,T.goal),true);
   drawBike();
+  if(T.adv)drawKeys();
   ctx.restore();
   // HUD
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.font='700 20px Fredoka, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
   pill(10,10,104,34);ctx.fillStyle='#12324a';ctx.fillText('⏱ '+fmt(simT*1000),20,28);
+  if(T.adv)advHud(z);else{
   const pw=Math.min(260,W-150),pxs=W-pw-14,prog=Math.max(0,Math.min(1,(bike.p[1].x-startX)/(T.goal-startX)));
   pill(pxs-8,14,pw+16,26);ctx.fillStyle='#d6e8f5';ctx.fillRect(pxs,24,pw,6);ctx.fillStyle='#ff7a3d';ctx.fillRect(pxs,24,pw*prog,6);
   ctx.fillStyle='#22a152';for(const c of T.cps){ctx.fillRect(pxs+pw*(c-startX)/(T.goal-startX)-1.5,20,3,14);}
-  ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('🏁',pxs+pw+2,27);ctx.fillText('🏍️',pxs+pw*prog,27);
+  ctx.font='16px sans-serif';ctx.textAlign='center';ctx.fillText('🏁',pxs+pw+2,27);ctx.fillText('🏍️',pxs+pw*prog,27);}
   if(easy){ // lätt läge: visar vilka hjul som nuddar marken och hur hojen lutar
     const bx=10,by=50;pill(bx,by,150,34);
     ctx.font='700 15px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -563,23 +784,102 @@ function draw(dt){
     for(let w=0;w<2;w++){const on=!!bike.con[w],x=w?30:-30;
       ctx.fillStyle=on?WCOL[w]:'#fff';ctx.strokeStyle=WCOL[w];ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,0,9,0,7);ctx.fill();ctx.stroke();}
     ctx.restore();
-    ctx.fillStyle='#12324a';ctx.fillText('B',bx+17,by+17);ctx.fillText('F',bx+133,by+17);
+    ctx.fillStyle='#12324a';const fl=bike.dir<0;ctx.fillText(fl?'F':'B',bx+17,by+17);ctx.fillText(fl?'B':'F',bx+133,by+17);
   }
-  if(state==='crash'||flash>0){
-    const msg=state==='crash'?crashMsg:'Kontroll!';
+  if(state==='crash'||flash>0||msgT>0){
+    const txt=state==='crash'?crashMsg:msgT>0?msg:'Kontroll!';
     ctx.font='700 '+Math.round(Math.min(44,W/12))+'px Fredoka, sans-serif';ctx.textAlign='center';
-    ctx.lineWidth=6;ctx.strokeStyle='#12324a';ctx.strokeText(msg,W/2,Hh*.3);ctx.fillStyle=state==='crash'?'#ff7a3d':'#ffd23f';ctx.fillText(msg,W/2,Hh*.3);
+    ctx.lineWidth=6;ctx.strokeStyle='#12324a';ctx.strokeText(txt,W/2,Hh*.3);ctx.fillStyle=state==='crash'?'#ff7a3d':'#ffd23f';ctx.fillText(txt,W/2,Hh*.3);
   }
 }
 function pill(x,y,w,h){ctx.fillStyle='rgba(255,255,255,.88)';ctx.strokeStyle='#2b5d82';ctx.lineWidth=3;ctx.beginPath();
   if(ctx.roundRect)ctx.roundRect(x,y,w,h,h/2);else ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
-function checker(x,y,goal){
+/* ---------- Äventyrsbanornas saker ---------- */
+function posts(x1,x2,y,yOf){ // stolpar ner till marken under en planka
+  ctx.strokeStyle='rgba(92,58,24,.38)';ctx.lineWidth=7;ctx.beginPath();
+  const n=Math.max(1,Math.round((x2-x1)/260));
+  for(let i=0;i<=n;i++){const x=x1+14+(x2-x1-28)*i/n,yy=yOf(x),g=groundY(T,x);if(g-yy>24&&g<T.maxY){ctx.moveTo(x,yy+6);ctx.lineTo(x,g);}}
+  ctx.stroke();
+}
+function drawThings(x0,x1){
+  const now=performance.now();
+  if(T.maxY===undefined)T.maxY=200;
+  for(const o of T.boosts){if(o.x2<x0||o.x1>x1)continue; // fartpilar
+    ctx.fillStyle='#ff4fa0';ctx.fillRect(o.x1,o.y-3,o.x2-o.x1,8);
+    ctx.strokeStyle='#ff4fa0';ctx.lineWidth=8;ctx.beginPath();const n=4,w=(o.x2-o.x1)/n,ph=(now/500)%1;
+    for(let i=0;i<n;i++){const c=o.d>0?o.x1+w*(i+ph):o.x2-w*(i+ph);ctx.globalAlpha=1;ctx.moveTo(c-8*o.d,o.y-52);ctx.lineTo(c+8*o.d,o.y-38);ctx.lineTo(c-8*o.d,o.y-24);}ctx.globalAlpha=.75;ctx.stroke();ctx.globalAlpha=1;}
+  for(const l of T.loops){if(l.x+l.r<x0||l.x-l.r>x1)continue; // loop
+    ctx.strokeStyle='#12324a';ctx.lineWidth=17;ctx.beginPath();ctx.arc(l.x,l.y,l.r+7,0,7);ctx.stroke();
+    ctx.strokeStyle='#ffc21a';ctx.lineWidth=11;ctx.stroke();
+    ctx.strokeStyle='#ff7a3d';ctx.setLineDash([22,22]);ctx.lineCap='butt';ctx.stroke();ctx.setLineDash([]);ctx.lineCap='round';}
+  for(const p of T.plats){const A=p.pts,a=A[0],e=A[A.length-1];if(e.x<x0||a.x>x1)continue;
+    const yOf=x=>{let i=0;while(i<A.length-2&&x>A[i+1].x)i++;const q=A[i],w=A[i+1];return q.y+(w.y-q.y)*(x-q.x)/(w.x-q.x);};
+    const line=()=>{ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+p.off+7):ctx.moveTo(q.x,q.y+p.off+7));};
+    ctx.lineCap='butt';
+    if(p.k==='plat'){
+      posts(a.x,e.x,0,yOf);
+      line();ctx.strokeStyle='#7a4a1e';ctx.lineWidth=17;ctx.stroke();ctx.strokeStyle='#e0a458';ctx.lineWidth=12;ctx.stroke();
+      ctx.strokeStyle='#7a4a1e';ctx.lineWidth=12;ctx.setLineDash([2.5,38]);ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+1):ctx.moveTo(q.x,q.y+1));ctx.strokeStyle='#6ccf5b';ctx.lineWidth=4;ctx.stroke();
+    }else if(p.k==='lift'){
+      ctx.strokeStyle='#4b5d6b';ctx.lineWidth=4;ctx.beginPath();for(const x of [a.x+12,e.x-12]){ctx.moveTo(x,a.y+8);ctx.lineTo(x,a.y-p.rise+4);}ctx.stroke();
+      line();ctx.strokeStyle='#12324a';ctx.lineWidth=19;ctx.stroke();ctx.strokeStyle='#ffc21a';ctx.lineWidth=13;ctx.stroke();
+      ctx.strokeStyle='#12324a';ctx.lineWidth=13;ctx.setLineDash([10,18]);ctx.stroke();ctx.setLineDash([]);
+    }else{
+      const sk=p.hit>=0&&p.off===0?Math.sin(now/18)*2:0;ctx.save();ctx.translate(sk,0);
+      line();ctx.strokeStyle='#4b5d6b';ctx.lineWidth=20;ctx.stroke();ctx.strokeStyle=p.hit>=0?'#e8a28f':'#b9c6cf';ctx.lineWidth=14;ctx.stroke();
+      ctx.strokeStyle='#4b5d6b';ctx.lineWidth=2.5;ctx.beginPath();for(let x=a.x+22;x<e.x-10;x+=44){const y=a.y+p.off;ctx.moveTo(x,y);ctx.lineTo(x+7,y+5);ctx.lineTo(x+2,y+9);ctx.lineTo(x+9,y+14);}ctx.stroke();ctx.restore();
+    }
+    ctx.lineCap='round';}
+  for(const t of T.tramps){if(t.x2<x0||t.x1>x1)continue; // studsmatta
+    const w=t.x2-t.x1,d=Math.sin(t.sq*Math.PI)*12,g=groundY(T,(t.x1+t.x2)/2),leg=Math.min(g,t.y+34);
+    if(g-t.y>40&&g<T.maxY){ctx.strokeStyle='rgba(18,50,74,.35)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(t.x1+w/2,t.y+30);ctx.lineTo(t.x1+w/2,g);ctx.stroke();}
+    else if(g>=T.maxY){ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#12324a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(t.x1+w/2,56+0,w*.42,13,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#4b5d6b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(t.x1+w/2,t.y+8);ctx.lineTo(t.x1+w/2,46);ctx.stroke();}
+    ctx.strokeStyle='#12324a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(t.x1+8,t.y+3);ctx.lineTo(t.x1+2,leg);ctx.moveTo(t.x2-8,t.y+3);ctx.lineTo(t.x2-2,leg);ctx.stroke();
+    ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(t.x1,t.y+3);ctx.quadraticCurveTo(t.x1+w/2,t.y+3+d*2,t.x2,t.y+3);ctx.stroke();
+    ctx.strokeStyle='#2f9bff';ctx.lineWidth=5;ctx.stroke();}
+  for(const o of T.balls){if(o.x+o.r<x0||o.x-o.r>x1)continue; // gummiboll
+    const k=1+Math.sin(o.sq*Math.PI)*.12;ctx.save();ctx.translate(o.x,o.y);ctx.scale(k,2-k);
+    ctx.fillStyle='#ff5a7a';ctx.strokeStyle='#12324a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,o.r-1,0,7);ctx.fill();
+    ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(-o.r,-o.r*.2,o.r*2,o.r*.4);ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(-o.r*.35,-o.r*.55,o.r*.28,o.r*.16,-.6,0,7);ctx.fill();ctx.restore();
+    ctx.beginPath();ctx.arc(0,0,o.r-1,0,7);ctx.stroke();ctx.restore();}
+  for(const o of T.stops){if(o.x<x0||o.x>x1)continue; // däckstapel
+    for(let y=o.y2-7;y>o.y1;y-=14){ctx.fillStyle='#233847';ctx.strokeStyle='#4b5d6b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(o.x,y,13,7,0,0,7);ctx.fill();ctx.stroke();}}
+  T.flags.forEach((f,i)=>{if(f.x<x0||f.x>x1)return;
+    ctx.fillStyle='#4b5d6b';ctx.fillRect(f.x-2,f.y-70,4,70);
+    ctx.fillStyle=f.used?'#22a152':'#ff7a3d';ctx.beginPath();ctx.moveTo(f.x+2*f.d,f.y-70);ctx.lineTo(f.x+36*f.d,f.y-60);ctx.lineTo(f.x+2*f.d,f.y-50);ctx.closePath();ctx.fill();});
+}
+function keyShape(x,y,k){ // ritad nyckel, så att den ser likadan ut på alla skärmar
+  ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.lineCap='round';ctx.lineJoin='round';
+  for(const [c,w] of [['#12324a',10],['#ffc21a',5]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(-9,0,7,0,7);ctx.moveTo(-2,0);ctx.lineTo(16,0);ctx.moveTo(15,0);ctx.lineTo(15,7);ctx.moveTo(8,0);ctx.lineTo(8,6);ctx.stroke();}
+  ctx.restore();
+}
+function drawKeys(){
+  const t=performance.now()/400;
+  for(const k of T.keys){if(k.got)continue;const y=k.y+Math.sin(t+k.x)*4;
+    ctx.fillStyle='rgba(255,243,176,.75)';ctx.beginPath();ctx.arc(k.x,y,27,0,7);ctx.fill();keyShape(k.x-2,y,1.15);}
+}
+function advHud(z){
+  const n=T.keys.length,got=T.keys.filter(k=>k.got).length;
+  pill(W-104,10,94,34);keyShape(W-80,27,.8);ctx.fillStyle='#12324a';ctx.textAlign='left';ctx.fillText(got+' / '+n,W-56,28);
+  // pil mot närmaste nyckel, eller mot målet när alla är tagna
+  const m=bike.p[2];let to=null,bd=1e9;
+  for(const k of T.keys)if(!k.got){const d=Math.hypot(k.x-m.x,k.y-m.y);if(d<bd){bd=d;to=k;}}
+  const goal=!to;if(goal)to={x:T.goalAt.x+42,y:T.goalAt.y-60};
+  const sx=W/2+(to.x-cam.x)*z,sy=Hh*.58+(to.y-cam.y)*z;
+  if(sx>20&&sx<W-20&&sy>50&&sy<Hh-10)return;
+  const px=Math.max(34,Math.min(W-34,sx)),py=Math.max(78,Math.min(Hh-34,sy)),a=Math.atan2(sy-py||0,sx-px||0);
+  ctx.save();ctx.translate(px,py);ctx.fillStyle=goal?'#22a152':'#ffc21a';ctx.strokeStyle='#12324a';ctx.lineWidth=3;
+  ctx.rotate(a);ctx.beginPath();ctx.moveTo(24,0);ctx.lineTo(4,-15);ctx.lineTo(4,-6);ctx.lineTo(-18,-6);ctx.lineTo(-18,6);ctx.lineTo(4,6);ctx.lineTo(4,15);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+}
+function checker(x,y,goal,locked){
   ctx.fillStyle='#4b5d6b';ctx.fillRect(x-3,y-110,6,110);
   if(goal){ctx.fillRect(x+81,y-110,6,110);}
   const w=goal?84:44,s=10;
   for(let r=0;r<3;r++)for(let c=0;c*s<w;c++){ctx.fillStyle=(r+c)%2?'#12324a':'#fff';ctx.fillRect(x+c*s,y-110+r*s,Math.min(s,w-c*s),s);}
   if(goal){ctx.fillStyle='#ffd23f';ctx.strokeStyle='#12324a';ctx.lineWidth=3;ctx.fillRect(x+6,y-78,72,26);ctx.strokeRect(x+6,y-78,72,26);
-    ctx.fillStyle='#12324a';ctx.font='700 18px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('MÅL',x+42,y-64);}
+    ctx.fillStyle='#12324a';ctx.font='700 18px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('MÅL',x+42,y-64);
+    if(locked){ctx.fillStyle='rgba(217,68,43,.3)';ctx.fillRect(x+3,y-52,78,52);keyShape(x+40,y-26,1.2);}}
 }
 const WCOL=['#1f8fe0','#ff7a3d']; // lätt läge: bakhjul blått, framhjul orange
 function drawBike(){
@@ -599,10 +899,11 @@ function drawBike(){
       ctx.save();ctx.font='700 14px Fredoka, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.lineWidth=3;ctx.strokeStyle='#12324a';ctx.strokeText(w?'F':'B',q.x,q.y+1);ctx.fillStyle='#fff';ctx.fillText(w?'F':'B',q.x,q.y+1);ctx.restore();}}
   // kroppen (ram, tank och förare) följer förarpunkten, så att man ser fjädringen jobba
-  const ca=Math.cos(a),sa=Math.sin(a),ox=H.x-(ca*-PH.BACK-sa*-PH.UP),oy=H.y-(sa*-PH.BACK+ca*-PH.UP);
-  const loc=q=>({x:(q.x-ox)*ca+(q.y-oy)*sa,y:-(q.x-ox)*sa+(q.y-oy)*ca});
+  const D=bike.dir,ca=Math.cos(a),sa=Math.sin(a),ox=H.x-(ca*-PH.BACK-sa*D*-PH.UP),oy=H.y-(sa*-PH.BACK+ca*D*-PH.UP);
+  const loc=q=>({x:(q.x-ox)*ca+(q.y-oy)*sa,y:(-(q.x-ox)*sa+(q.y-oy)*ca)*D});
   const lr=loc(R),lf=loc(F);
-  ctx.save();ctx.translate(ox,oy);ctx.rotate(a);
+  ctx.save();ctx.transform(ca,sa,-sa*D,ca*D,ox,oy);
+  if(turnA>0)ctx.scale(1-turnA/.22*.75,1); // kort snurr när man vänder
   // lokala koordinater: x framåt, negativt y uppåt
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='#4b5d6b';ctx.lineWidth=4;
@@ -628,9 +929,9 @@ function drawBike(){
 }
 
 /* ---------- Kontroller ---------- */
-const keymap={ArrowUp:'gas',w:'gas',W:'gas',' ':'gas',ArrowDown:'brake',s:'brake',S:'brake',ArrowLeft:'back',a:'back',A:'back',ArrowRight:'fwd',d:'fwd',D:'fwd'};
+const keymap={ArrowUp:'gas',w:'gas',W:'gas',' ':'gas',ArrowDown:'brake',s:'brake',S:'brake',ArrowLeft:'back',a:'back',A:'back',ArrowRight:'fwd',d:'fwd',D:'fwd',v:'turn',V:'turn',e:'turn',E:'turn'};
 const padBtn={};document.querySelectorAll('.ctl').forEach(b=>padBtn[b.dataset.k]=b);
-function setKey(k,on){inp[k]=on;padBtn[k].classList.toggle('on',on);if(on&&state==='ready')go();}
+function setKey(k,on){inp[k]=on;padBtn[k].classList.toggle('on',on);if(on&&state==='ready'&&k!=='turn')go();else if(on&&k==='turn')doTurn();}
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   const k=keymap[e.key];
@@ -640,6 +941,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();if(!e.repeat)setKey(k,true);return;
   }
   if(e.key==='r'||e.key==='R'){reset();}
+  if(e.key==='f'||e.key==='F')toFlag();
   if(e.key==='Enter'&&state==='ready'&&e.target.tagName!=='BUTTON'){go();}
 });
 document.addEventListener('keyup',e=>{const k=keymap[e.key];if(k)setKey(k,false);});
@@ -655,6 +957,7 @@ for(const k in padBtn){
 }
 $('rgo').onclick=go;
 $('restart').onclick=function(){reset();this.blur();};
+$('toflag').onclick=function(){toFlag();this.blur();};
 $('wagain').onclick=reset;
 $('wnext').onclick=()=>loadLevel(Math.min(cur+1,LEVELS.length-1));
 function showEasy(){const b=$('easy');b.textContent=easy?'Nivå: Lätt':'Nivå: Normal';b.setAttribute('aria-pressed',String(easy));}
@@ -672,8 +975,8 @@ sp.onclick=function(){
 };
 try{if(window.Spelhornan&&typeof Spelhornan.knapp==='function')Spelhornan.knapp($('tools'));}catch(e){}
 
-let first=0;
-for(let i=0;i<LEVELS.length;i++){first=i;if(!(saved[LEVELS[i].id]&&saved[LEVELS[i].id].s>0))break;}
+// hojhoppet.html#aventyr öppnar äventyrsbanorna direkt
+const first=firstLevel(location.hash==='#aventyr');
 resize();loadLevel(first);
 requestAnimationFrame(t=>{last=t;tick(t);});
 })();
