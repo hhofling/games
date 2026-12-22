@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc4d6">
+<title>Skumjakten</title>
+<meta name="claude:search" content="Skumjakten är ett plattformsspel på svenska där en liten tvål hoppar mellan badrumshyllor och blåser såpbubblor. Fånga dammråttor och malar i bubblorna och spräck dem innan de tar sig ut. Åtta rum, tre svårighetsgrader, färgglad tecknad stil. Ett bubbelspel, arkadspel för barn.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffc4d6;--ink:#5a1836;--card:#fff;--edge:#7a2348;--accent:#d03a72;--veil:rgba(90,24,54,.88)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+main{max-width:860px;margin:auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-size:2rem;line-height:1.05;font-weight:700}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:3px solid var(--edge);background:var(--card);padding:4px 14px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+dl div{background:var(--card);border-radius:12px;padding:5px 10px}
+dt{font-size:14px}dd{margin:0;font-size:1.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stage{position:relative;justify-self:center;width:min(100%,calc(68svh*480/384));container-type:inline-size}
+canvas{display:block;width:100%;aspect-ratio:480/384;border:5px solid var(--edge);border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ov{position:absolute;inset:5px;border-radius:15px;background:var(--veil);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px;overflow:auto}
+#ov h2{margin:0;font-size:clamp(1.3rem,7cqw,2.1rem);line-height:1.05}
+#ov p{margin:0;max-width:40ch;font-size:clamp(.9rem,4cqw,1.05rem);line-height:1.3}
+#lv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#lv button{border-color:#fff;background:transparent;color:#fff;padding:2px 12px}
+#lv button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#go{background:var(--accent);border-color:#fff;color:#fff;font-size:1.2rem;padding:4px 26px}
+.msg{margin:0;min-height:1.4em;text-align:center;font-weight:600}
+.help{margin:0;text-align:center}
+#pad{display:none;gap:8px}
+#pad button{min-height:62px;font-size:1.05rem;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
+#pad button:active{background:var(--accent);color:#fff}
+.touch{display:none}
+@media(pointer:coarse){#pad{display:grid}.touch{display:block}.keys{display:none}}
+@media(max-width:560px){#ov{gap:7px;padding:6px}#lv{gap:4px}#lv button{padding:2px 8px;font-size:15px}dl{gap:5px}dl div{padding:4px 7px}h1{font-size:1.6rem;line-height:38px}nav{gap:5px}nav button{padding:4px 8px;font-size:15px}}
+#pad{grid-template-columns:repeat(4,minmax(0,1fr))}#pad .jump{grid-column:4}#pad .left{grid-row:1/3}#pad .right{grid-row:1/3}#pad .down{grid-column:3/5;grid-row:2;min-height:48px}#pad .blow{grid-column:3;grid-row:1}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<script src="pwa.js" defer></script>
+</head><body><main>
+<header><h1>Skumjakten</h1><nav id="tools">
+<button id="pause" disabled>Paus</button><button id="say">Läs upp</button><button id="snd">Ljud på</button></nav></header>
+<dl><div><dt>Poäng</dt><dd id="sScore">0</dd></div><div><dt>Liv</dt><dd id="sLives">0</dd></div><div><dt>Rum</dt><dd id="sRoom">0</dd></div><div><dt>Rekord</dt><dd id="sBest">0</dd></div></dl>
+<div class="stage"><canvas id="cv" aria-label="Spelplan"></canvas>
+<div id="ov"><h2 id="ovT">Skumjakten</h2><p id="ovP">Dammråttor har flyttat in i badrummet! Blås bubblor som fångar dem och hoppa sedan på bubblorna så att de spricker.</p><div id="lv" role="group" aria-label="Svårighet"></div><button id="go">Starta</button></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div id="pad"><button data-a="left" class="left">◀</button><button data-a="right" class="right">▶</button><button data-a="down" class="down">▼ Ner</button><button data-a="blow" class="blow">Bubbla</button><button data-a="jump" class="jump">Hoppa</button></div>
+<p class="help keys">← → går, ↑ hoppar, ↓ släpper dig ner genom en hylla, mellanslag blåser bubblor. Håll ↑ för att studsa på tomma bubblor. P pausar.</p><p class="help touch">Spräck flera fångade på en gång för mer poäng. Håll Hoppa för att studsa på tomma bubblor.</p>
+</main>
+<script src="spelhornan.js"></script>
+<script>if(window.Spelhornan)Spelhornan.knapp(document.getElementById('tools'));</script>
+<script>
+/* ---------- Gemensamt skal: meny, paus, ljud, tangenter, rekord ---------- */
+const $=id=>document.getElementById(id),W=480,H=384,KEY='skumjakten-v1';
+const cv=$('cv'),g=cv.getContext('2d');cv.width=W*2;cv.height=H*2;g.scale(2,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let save={d:0,best:{},snd:true};
+try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let state='menu',held=new Set(),clock=0,parts=[],msgT=0;
+
+let ac=null;
+function beep(f,dur=.1,type='sine',to=f,delay=0){
+  if(!save.snd||!ac)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+const tune=(...n)=>n.forEach((f,i)=>beep(f,.16,'triangle',f,i*.11));
+function say(t){$('msg').textContent=t;msgT=3}
+const set=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
+
+function showOv(t,p,b){$('ovT').textContent=t;$('ovP').textContent=p;$('go').textContent=b;$('ov').hidden=false;$('lv').hidden=state==='paused';$('pause').disabled=state!=='paused';$('pause').textContent=state==='paused'?'Fortsätt':'Paus'}
+function play(){state='play';$('ov').hidden=true;$('pause').disabled=false;$('pause').textContent='Paus';held.clear();document.activeElement?.blur()}
+function pause(){if(state==='play'){state='paused';showOv('Paus','Ta en vilostund. Spelet väntar på dig.','Fortsätt')}else if(state==='paused')play()}
+function gameOver(t,p){state='over';showOv(t,p,'Spela igen');$('go').focus({preventScroll:true})}
+function record(score){const old=save.best[save.d]||0;if(score>old){save.best[save.d]=score;store();return ' Nytt rekord!'}return ''}
+
+/* Gemensam topplista (spelhornan.js) */
+function rapport(poang,extra=''){if(window.Spelhornan&&poang>0)Spelhornan.rapportera(KEY.slice(0,-3),LEVELS[save.d].id,{poang,namn:LEVELS[save.d].name+extra})}
+
+function drawLevels(){
+  $('lv').innerHTML=LEVELS.map((l,i)=>`<button id="lv${i}" aria-pressed="${i===save.d}">${l.name}</button>`).join('');
+  LEVELS.forEach((l,i)=>$('lv'+i).onclick=()=>{save.d=i;store();drawLevels();$('lv'+i).focus();onLevel()});
+}
+$('go').onclick=()=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  if(state==='paused')return play();
+  parts=[];newGame();play();
+};
+$('pause').onclick=pause;
+const sndText=()=>$('snd').textContent=save.snd?'Ljud på':'Ljud av';sndText();
+$('snd').onclick=e=>{save.snd=!save.snd;store();sndText();e.currentTarget.blur()};
+if(!('speechSynthesis' in window))$('say').hidden=true;
+$('say').onclick=e=>{
+  e.currentTarget.blur();const s=speechSynthesis;if(s.speaking)return s.cancel();
+  const help=[...document.querySelectorAll('.help')].find(x=>x.offsetParent);
+  const u=new SpeechSynthesisUtterance(($('ov').hidden?'':$('ovT').textContent+'. '+$('ovP').textContent+' ')+help.textContent);u.lang='sv-SE';u.rate=.95;s.speak(u);
+};
+function press(a){held.add(a);if(state==='play')onPress(a)}
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)pause();return}
+  const a=KEYS[e.code];if(!a||state!=='play')return;
+  e.preventDefault();if(!e.repeat)press(a);
+});
+addEventListener('keyup',e=>{const a=KEYS[e.code];if(a)held.delete(a)});
+addEventListener('blur',()=>{held.clear();if(state==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+document.querySelectorAll('#pad button').forEach(b=>{
+  b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>held.delete(b.dataset.a);
+  b.oncontextmenu=e=>e.preventDefault();
+});
+
+/* Små ritverktyg */
+function dot(x,y,r,c,ry=r,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,ry,rot,0,TAU);g.fill()}
+function box(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+function text(s,x,y,size,c){g.font=`700 ${size}px Fredoka,sans-serif`;g.textAlign='center';g.fillStyle=c;g.fillText(s,x,y)}
+function burst(x,y,c,n=8,v=90){for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:rnd(2,5),c,t:.5,m:.5})}}
+function floatText(x,y,s,c='#fff'){parts.push({x,y,vx:0,vy:-35,s,c,t:1,m:1})}
+function stepParts(dt){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}parts=parts.filter(p=>p.t>0)}
+function drawParts(){for(const p of parts){g.globalAlpha=clamp(p.t/p.m*1.5,0,1);p.s?text(p.s,p.x,p.y,17,p.c):dot(p.x,p.y,p.r,p.c)}g.globalAlpha=1}
+
+let last=0,acc=0;const STEP=1/60;
+function frame(t){
+  acc+=Math.min(.1,(t-last)/1000||0);last=t;
+  while(acc>=STEP){acc-=STEP;clock+=STEP;if(state==='play'){update(STEP);stepParts(STEP);if(msgT>0&&(msgT-=STEP)<=0)$('msg').textContent=''}}
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- Själva spelet ---------- */
+const LEVELS=[
+  {id:'easy',name:'Lätt',lives:5,speed:42,trap:11,hurry:0},
+  {id:'medium',name:'Medel',lives:3,speed:62,trap:8,hurry:55},
+  {id:'hard',name:'Svår',lives:3,speed:82,trap:5.5,hurry:38}
+];
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',ArrowDown:'down',KeyS:'down',Space:'blow',KeyX:'blow'};
+const T=24,FLOOR=15*T,GRAV=1100,JUMP=430,ROOF=96;
+/* Banor: hyllor som [rad, från kolumn, till kolumn], sedan antal råttor och malar. */
+const ROOMS=[
+  {p:[[12,3,8],[12,11,16],[9,6,13],[6,2,7],[6,12,17]],r:3,m:0,wall:'#8fd8d6',shelf:'#f7f3e8',edge:'#d59a5b'},
+  {p:[[12,1,5],[12,14,18],[9,5,14],[6,1,6],[6,13,18],[3,7,12]],r:4,m:0,wall:'#ffd27d',shelf:'#fffaf0',edge:'#d9644a'},
+  {p:[[12,2,6],[12,12,17],[9,6,10],[6,10,14],[6,1,4],[3,14,18]],r:3,m:1,wall:'#a9cdf5',shelf:'#fff6e0',edge:'#3f6fb5'},
+  {p:[[12,5,14],[9,1,4],[9,15,18],[6,6,13],[3,2,5],[3,14,17]],r:4,m:1,wall:'#f6b3c4',shelf:'#ffffff',edge:'#a8476c'},
+  {p:[[12,1,3],[12,8,11],[12,16,18],[9,4,7],[9,12,15],[6,1,3],[6,8,11],[6,16,18],[3,4,15]],r:4,m:2,wall:'#b6dd9c',shelf:'#fffbe8',edge:'#5a8f3c'},
+  {p:[[12,2,17],[9,1,7],[9,12,18],[6,4,15],[3,1,5],[3,14,18]],r:6,m:1,wall:'#cdbcf0',shelf:'#fffaf5',edge:'#6b55a8'},
+  {p:[[12,3,5],[12,9,10],[12,14,16],[9,6,8],[9,11,13],[6,3,5],[6,9,10],[6,14,16],[3,6,13]],r:4,m:3,wall:'#f8bd92',shelf:'#fffaf0',edge:'#a65a2a'},
+  {p:[[12,1,8],[12,11,18],[9,3,16],[6,1,8],[6,11,18],[3,3,16]],r:7,m:2,wall:'#86c6d8',shelf:'#f4fbff',edge:'#24657e'}
+];
+let L,room,n,hero,foes,bubbles,loot,score,lives,roomT,doneT,bg=document.createElement('canvas');
+bg.width=W*2;bg.height=H*2;
+
+function onLevel(){set('sBest',save.best[save.d]||0)}
+function newGame(){L=LEVELS[save.d];n=0;score=0;lives=L.lives;startRoom()}
+function startRoom(){
+  room=ROOMS[n%ROOMS.length];bubbles=[];loot=[];foes=[];roomT=0;doneT=0;
+  hero={x:W/2,y:FLOOR,vx:0,vy:0,dir:1,safe:2,cool:0,ground:true,drop:0,w:11,h:26};
+  const high=room.p.filter(p=>p[0]<=9);
+  for(let i=0;i<room.r+room.m;i++){
+    const p=high[i%high.length];
+    foes.push({kind:i<room.r?'rat':'moth',x:rnd(p[1]+.7,p[2]+.3)*T,y:p[0]*T-(i<room.r?0:22),vx:0,vy:0,dir:pick([-1,1]),up:pick([-1,1]),think:rnd(1,3),drop:0,angry:false,w:11,h:20,seed:rnd(0,9)});
+  }
+  paintRoom();if(state==='play')say('Rum '+(n+1));hud();
+}
+function hud(){set('sScore',score);set('sLives',lives);set('sRoom',n+1)}
+function onPress(a){
+  if(a==='jump'&&hero.ground){hero.vy=-JUMP;hero.ground=false;beep(300,.14,'sine',560)}
+  if(a==='down'&&hero.ground&&hero.y<FLOOR)hero.drop=.22;
+  if(a==='blow')blow();
+}
+function blow(){
+  if(hero.cool>0||bubbles.length>=14)return;
+  hero.cool=.32;bubbles.push({x:hero.x+hero.dir*14,y:hero.y-14,vx:hero.dir*330,age:0,foe:null,seed:rnd(0,9)});
+  beep(520,.1,'sine',900);
+}
+/* Rörelse med hyllor man kan hoppa upp igenom */
+function fall(e,dt){
+  const old=e.y;e.drop-=dt;e.vy=Math.min(e.vy+GRAV*dt,420);e.y+=e.vy*dt;e.ground=false;
+  if(e.vy>=0){
+    if(e.drop<=0)for(const[r,a,b]of room.p){const top=r*T;if(old<=top+.01&&e.y>=top&&e.x+e.w*.7>a*T&&e.x-e.w*.7<(b+1)*T){e.y=top;e.vy=0;e.ground=true}}
+    if(e.y>=FLOOR){e.y=FLOOR;e.vy=0;e.ground=true}
+  }
+  e.y=Math.max(e.y,e.h);
+}
+function side(e){const a=T+e.w,b=W-T-e.w,hit=e.x<a||e.x>b;e.x=clamp(e.x,a,b);return hit}
+const near=(a,ay,b,by,r)=>Math.hypot(a.x-b.x,ay-by)<r;
+
+function update(dt){
+  roomT+=dt;hero.cool-=dt;hero.safe-=dt;
+  const mv=(held.has('right')?1:0)-(held.has('left')?1:0);
+  if(mv)hero.dir=mv;hero.vx=mv*150;hero.x+=hero.vx*dt;side(hero);fall(hero,dt);
+  if(held.has('blow'))blow();
+  if(L.hurry&&roomT>L.hurry&&foes.length&&roomT-dt<=L.hurry){foes.forEach(f=>f.angry=true);say('Skynda! Dammråttorna är arga!');beep(200,.4,'sawtooth',120)}
+
+  const sp=L.speed*(1+n*.05);
+  for(const f of foes){
+    if(f.held)continue;
+    const v=sp*(f.angry?1.6:1);
+    if(f.kind==='rat'){
+      f.x+=f.dir*v*dt;if(side(f))f.dir*=-1;fall(f,dt);f.think-=dt;
+      if(f.think<0&&f.ground){
+        f.think=rnd(.8,2.6);
+        if(hero.y<f.y-30&&Math.random()<.65)f.vy=-JUMP;
+        else if(hero.y>f.y+30&&f.y<FLOOR&&Math.random()<.6)f.drop=.22;
+        else if(Math.random()<.5)f.dir=Math.sign(hero.x-f.x)||1;
+      }
+    }else{
+      f.x+=f.dir*v*.8*dt;f.y+=f.up*v*.6*dt;if(side(f))f.dir*=-1;
+      if(f.y<40){f.y=40;f.up=1}if(f.y>FLOOR-6){f.y=FLOOR-6;f.up=-1}
+    }
+    if(hero.safe<=0&&near(hero,hero.y-13,f,f.y-10,21)){hurt();return}
+  }
+  for(const b of bubbles){
+    b.age+=dt;
+    if(b.age<.5){
+      b.x+=b.vx*dt;b.vx*=.965;
+      if(!b.foe)for(const f of foes)if(!f.held&&near(b,b.y,f,f.y-10,26)){f.held=true;b.foe=f;b.vx*=.2;b.life=b.age+L.trap;beep(700,.18,'triangle',350);break}
+    }else{
+      b.y+=(b.y>ROOF?-42:Math.sin(clock*2+b.seed)*6)*dt;b.x+=Math.sin(clock*1.3+b.seed)*14*dt;
+      for(const o of bubbles)if(o!==b){const dx=b.x-o.x,dy=b.y-o.y,d=Math.hypot(dx,dy)||1;if(d<29){b.x+=dx/d*24*dt;b.y+=dy/d*10*dt}}
+    }
+    b.x=clamp(b.x,T+15,W-T-15);
+    if(b.foe){b.foe.x=b.x;b.foe.y=b.y+9;if(b.age>b.life){const f=b.foe;f.held=false;f.angry=true;f.vy=0;b.dead=true;burst(b.x,b.y,'#fff');beep(260,.2,'square',180)}}
+    else if(b.age>9){b.dead=true;burst(b.x,b.y,'#fff',4,50)}
+    if(!b.dead&&b.age>.45&&near(hero,hero.y-13,b,b.y,27)){
+      if(!b.foe&&hero.vy>0&&hero.y-13<b.y&&held.has('jump')){hero.vy=-JUMP;beep(380,.12,'sine',620)}
+      else popChain(b);
+    }
+  }
+  bubbles=bubbles.filter(b=>!b.dead);
+  for(const o of loot){fall(o,dt);o.t-=dt;if(o.t<6.5&&near(hero,hero.y-13,o,o.y-8,24)){o.t=0;score+=50;floatText(o.x,o.y-20,'+50','#7a2348');beep(880,.08,'triangle',1200)}}
+  loot=loot.filter(o=>o.t>0);
+  if(!foes.length&&(doneT+=dt)>(loot.length?4:1.2)){n++;score+=200;tune(523,659,784,1046);if(n%4===0){lives++;startRoom();say('Rum '+(n+1)+'. Du får ett extra liv!')}else startRoom()}
+  hud();
+}
+function popChain(b){
+  const q=[b];b.dead=true;let c=0;
+  while(q.length){
+    const a=q.pop();burst(a.x,a.y,'#fff',7);
+    if(a.foe){c++;foes=foes.filter(f=>f!==a.foe);loot.push({x:a.x,y:a.y,vy:-160,vx:0,drop:0,w:8,h:14,t:7,k:Math.floor(rnd(0,3))})}else score+=5;
+    for(const o of bubbles)if(!o.dead&&o.age>.45&&Math.hypot(o.x-a.x,o.y-a.y)<40){o.dead=true;q.push(o)}
+  }
+  if(c){const pts=[0,100,300,600,1000][Math.min(c,4)]+(c>4?(c-4)*500:0);score+=pts;floatText(b.x,b.y-14,(c>1?c+' på en gång! ':'')+'+'+pts,'#7a2348');beep(500,.2,'triangle',1000)}else beep(900,.06,'sine',500);
+}
+function hurt(){
+  lives--;burst(hero.x,hero.y-13,'#ff8fb1',16,140);beep(400,.4,'triangle',110);hud();
+  if(lives<=0){const r=record(score);onLevel();gameOver('Tvålen tog slut!',`Du kom till rum ${n+1} och fick ${score} poäng.${r}`);rapport(score);return}
+  Object.assign(hero,{x:W/2,y:FLOOR,vy:0,safe:2.5});say('Aj! Försök igen.');
+}
+
+/* ---- Bild ---- */
+function paintRoom(){
+  const G=g,c=bg.getContext('2d');c.setTransform(2,0,0,2,0,0);
+  c.fillStyle=room.wall;c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.17)';for(let y=0;y<8;y++)for(let x=0;x<10;x++)if((x*7+y*5+n)%3)c.fillRect(x*48+2,y*48+2,44,44);
+  const li=c.createLinearGradient(0,0,W,H);li.addColorStop(0,'rgba(255,255,255,.45)');li.addColorStop(.6,'rgba(255,255,255,0)');c.fillStyle=li;c.fillRect(0,0,W,H);
+  /* badkar i bakgrunden */
+  c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.roundRect(130,292,220,62,[8,8,40,40]);c.fill();c.fillRect(120,284,240,12);
+  for(let i=0;i<9;i++){c.beginPath();c.arc(146+i*24,282-(i%3)*6,16,0,TAU);c.fill()}
+  c.fillStyle=room.edge;c.fillRect(0,0,T-4,H);c.fillRect(W-T+4,0,T-4,H);c.fillRect(0,FLOOR,W,T);
+  c.fillStyle=room.shelf;c.fillRect(T-4,0,4,H);c.fillRect(W-T,0,4,H);c.fillRect(T-4,FLOOR,W-2*T+8,7);
+  for(const[r,a,b]of room.p){
+    const x=a*T,y=r*T,w=(b+1-a)*T;
+    c.fillStyle='rgba(20,30,60,.14)';c.beginPath();c.roundRect(x+5,y+7,w,13,6);c.fill();
+    c.fillStyle=room.edge;c.beginPath();c.roundRect(x,y,w,13,6);c.fill();
+    c.fillStyle=room.shelf;c.beginPath();c.roundRect(x,y,w,7,4);c.fill();
+  }
+}
+function eyes(x,y,d,r=3.4,gap=5){for(const s of[-1,1]){dot(x+s*gap,y,r,'#fff');dot(x+s*gap+d*1.2,y+.4,r*.55,'#2b2140')}}
+function drawHero(){
+  const h=hero,x=h.x,run=h.ground&&h.vx?Math.sin(clock*18)*4:0,b=h.ground?Math.abs(run)*.4:0;
+  if(h.safe>0&&state==='play'&&Math.floor(clock*10)%2)return;
+  line('#7a2348',4,x-5,h.y-6,x-5+run,h.y-2);line('#7a2348',4,x+5,h.y-6,x+5-run,h.y-2);
+  g.save();g.translate(x,h.y-15-b);if(!h.ground)g.scale(.94,1.08);
+  box(-14,-11,28,22,8,'#d94f83');box(-14,-11,28,18,8,'#ff8fb1');box(-10,-9,14,4,2,'#ffc6d8');
+  for(const[a,c,r]of[[-9,-13,5],[-1,-16,7],[7,-13,6]])dot(a,c,r,'#fff');
+  eyes(h.dir*2,-2,h.dir);
+  if(h.cool>.18)dot(h.dir*9,5,3,'#7a2348');else line('#7a2348',2,h.dir*3-3,4,h.dir*3,6,h.dir*3+3,4);
+  g.restore();
+}
+function drawFoe(f){
+  const c=f.angry?'#a5525c':'#7d7690',d=f.angry?'#7b3440':'#5c5670';
+  g.save();g.translate(f.x,f.y-10);if(f.held)g.rotate(Math.sin(clock*4+f.seed)*.5);
+  if(f.kind==='rat'){
+    line(d,3,-f.dir*9,5,-f.dir*17,3+Math.sin(clock*9)*3,-f.dir*20,-3);
+    g.fillStyle=c;g.beginPath();for(let i=0;i<22;i++){const a=i/22*TAU,r=(i%2?9.5:13)+Math.sin(clock*7+i)*.7;g.lineTo(Math.cos(a)*r,Math.sin(a)*r*.86)}g.fill();
+    dot(-7,-9,4.5,d);dot(7,-9,4.5,d);dot(f.dir*10,3,2.6,'#ff9db0');
+  }else{
+    const w=Math.abs(Math.sin(clock*13+f.seed))*8+4;
+    dot(-9,-3,w,'#c48a4a',8,.5);dot(9,-3,w,'#c48a4a',8,-.5);dot(-9,-3,w*.4,'#f3d08d',3);dot(9,-3,w*.4,'#f3d08d',3);
+    dot(0,1,6.5,f.angry?c:'#7a4c28',10);line('#5a3517',1.6,-2,-8,-6,-14);line('#5a3517',1.6,2,-8,6,-14);
+  }
+  eyes(f.dir*2,-2,f.dir,3.2,4);if(f.angry){line('#3a1820',2,-8,-8,-2,-5);line('#3a1820',2,8,-8,2,-5)}
+  g.restore();
+}
+function drawBubble(b){
+  const r=b.age<.15?8+b.age*50:15.5+Math.sin(clock*5+b.seed)*.6,warn=b.foe&&b.life-b.age<2&&Math.floor(clock*8)%2;
+  if(b.foe)drawFoe(b.foe);
+  dot(b.x,b.y,r,warn?'rgba(255,120,120,.4)':'rgba(255,255,255,.3)');g.lineWidth=2.5;g.strokeStyle=warn?'#e0445a':'#fff';g.beginPath();g.arc(b.x,b.y,r,0,TAU);g.stroke();
+  g.strokeStyle='rgba(217,79,131,.55)';g.lineWidth=1.5;g.beginPath();g.arc(b.x,b.y,r-3,.3,1.5);g.stroke();dot(b.x-5,b.y-6,3.6,'#fff',2.2,-.6);
+}
+function drawLoot(o){
+  if(o.t<2&&Math.floor(clock*8)%2)return;const x=o.x,y=o.y-8;
+  if(o.k===0){dot(x,y,8,'#c98a12');dot(x,y-1,8,'#ffc83a');for(const[a,b]of[[-2.5,-3],[2.5,-3],[-2.5,2],[2.5,2]])dot(x+a,y+b,1.3,'#8a5a00')}
+  else{const c=o.k===1?'#e0484f':'#2f7fc4';line(c,8,x-3,y-7,x-3,y+3,x+5,y+4);line('#fff',8,x-3,y-7,x-3,y-6.5);}
+}
+function draw(){
+  g.drawImage(bg,0,0,W,H);loot.forEach(drawLoot);foes.forEach(f=>f.held||drawFoe(f));bubbles.forEach(drawBubble);drawHero();drawParts();
+}
+
+drawLevels();onLevel();newGame();requestAnimationFrame(frame);
+</script></body></html>
