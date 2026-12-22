@@ -116,7 +116,11 @@ await Promise.all([['dator', 1280, 760, false], ['mobil', 390, 844, true], ['lig
   await p.click('#kflikar [data-k=pers]'); await p.click('#krutor .ruta:has-text("Busig")'); await bild('9-personlighet'); await p.click('#klar');
   await p.click('#nyvan'); await p.click('#prat .k:has-text("Ett djur")'); await p.fill('#djurnamn', 'Studs');
   await p.click('#drutor .ruta:has-text("Hund")'); await p.click('#dfarger .farg >> nth=9'); await bild('10-djur');
+  await p.click('#dflikar [data-k=monster]'); await p.click('#drutor .ruta:has-text("Stjärnor")');
+  await p.evaluate(() => { __dockbyn.D.djur.a1.pryl = []; }); await p.click('#dflikar [data-k=pryl]'); await p.click('#drutor .ruta:has-text("Vingar")'); await p.click('#drutor .ruta:has-text("Krona")'); await bild('10b-prylar');
+  await p.click('#dflikar [data-k=lat]'); await p.click('#drutor .ruta:has-text("Hokus")'); await p.click('#dflikar [data-k=mat]'); await p.click('#drutor .ruta:has-text("Pizza")');
   await p.click('#dflikar [data-k=pers]'); await p.click('#drutor .ruta:has-text("Busig")'); await p.click('#djurklar');
+  ok(await p.evaluate(() => { const d = __dockbyn.D.djur.a1, P = __dockbyn.djurData('a1'); return d.monster === 'stjarna' && d.pryl.join() === 'vingar,krona' && P.lat === 'Hokus pokus!' && P.mat[0].includes('Pizza') && P.mat.length === 3; }), 'djurets egna val är med');
   ok(await p.evaluate(() => { const G = __dockbyn, h = t => G.PL().saker.some(q => q.t === t); return G.D.dockor.n1.namn === 'Testa' && G.D.dockor.n1.pers === 'busig' && G.D.djur.a1.namn === 'Studs' && G.D.djur.a1.art === 'hund' && h('k:n1') && h('d:a1'); }), 'egen kompis och eget djur finns i världen');
   // Ta med dem och dansa ihop
   const gang = await p.evaluate(() => { const G = __dockbyn; for (const t of ['k:n1', 'd:a1']) G.folj(G.fig.find(o => o.q.t === t)); const d = G.D.foljer.length;
@@ -133,9 +137,40 @@ await Promise.all([['dator', 1280, 760, false], ['mobil', 390, 844, true], ['lig
       for (let i = 0; i < 60; i++) { G.uppdatera(.05, i * .05); if (i % 9 === 0 && /NaN|undefined/.test(G.spelare.g.outerHTML + o.g.outerHTML)) { ut.push(t); break; } }
       if (!document.querySelector('#gor') || !document.querySelector('#klader').hidden) document.querySelector('#klar').click();
       const x = document.querySelector('#prat:not([hidden]) .x'); if (x) x.click(); if (G.spelare.akt) document.querySelector('#gor').click();
+      if (!(DB_PRAT.MER[t] || []).length) ut.push('inget extra: ' + t);
+      for (const rad of DB_PRAT.MER[t] || []) { G.gorSak(o); const y = document.querySelector('#prat:not([hidden]) .x'); if (y) y.click(); if (!document.querySelector('#klader').hidden) document.querySelector('#klar').click();
+        G.gorMer(o, rad); for (let i = 0; i < 12; i++) G.uppdatera(.05, i * .05); if (/NaN|undefined/.test(G.spelare.g.outerHTML)) ut.push(rad); if (G.spelare.akt) document.querySelector('#gor').click(); }
       G.PL().saker = G.PL().saker.filter(s => s.t !== t || q.includes(s)); }
     return ut; });
   ok(!alla.length, 'alla saker i lådan fungerar ' + alla);
+  // Lekarna spelas igenom på låtsastid
+  await p.click('#gaut'); await p.click('#kartbild [data-p=lekplats]');
+  const lekar = await p.evaluate(() => {
+    const G = __dockbyn, ut = {}, sp = G.spelare, tick = (n, f) => { for (let i = 0; i < n && G.lek; i++) { G.uppdatera(.05, i * .05); if (f) f(); } }, kn = t => [...document.querySelectorAll('#lekruta .k')].find(b => b.textContent.includes(t));
+    const hj = () => Object.values(G.D.hjartan).reduce((a, b) => a + b, 0);
+    let h = hj(); G.startaLek('gom'); tick(130); while (G.lek && G.lek.kvar.length) { const n = G.lek.kvar.length; G.lek.tryck(G.lek.kvar[0].gomd); if (G.lek && G.lek.kvar.length === n) break; } ut.gom = !G.lek && hj() > h;
+    h = hj(); G.startaLek('kull'); tick(1200, () => { const o = G.lek?.kvar[0]; if (o) { sp.mx = o.x; sp.my = o.y; } }); ut.kull = !G.lek && hj() > h;
+    G.startaLek('skatt'); for (let i = 0; i < 3 && G.lek; i++) { sp.x = sp.mx = G.lek.x; sp.y = sp.my = G.lek.y; tick(1); kn('Gräv').click(); } ut.skatt = !G.lek;
+    h = hj(); G.startaLek('harma'); for (let v = 0; v < 6; v++) { tick(400, () => {}); if (!G.lek) break; const rad = G.lek.rad.slice(); for (const n of rad) document.querySelectorAll('#lekruta .k')[n].click(); } ut.harma = !G.lek && hj() > h;
+    h = hj(); G.startaLek('stopp'); tick(4000, () => { if (G.lek?.lage === 'stopp') kn('Stopp').click(); }); ut.stopp = !G.lek && hj() > h;
+    G.startaLek('leta'); for (let i = 0; i < 6 && G.lek; i++) G.lek.tryck(G.fig.find(o => o.q.t === G.lek.ko[0])); ut.leta = !G.lek;
+    for (const t of ['talang', 'kalas']) { G.startaLek(t); tick(2000); ut[t] = !G.lek; }
+    G.korLek(['dans', 'ring', 'rad', 'spring', 'hurra', 'rakna', 'staty', 'hopp'], 'Test'); tick(2000); ut.egen = !G.lek;
+    return Object.entries(ut).filter(x => !x[1]).map(x => x[0]).join();
+  });
+  ok(!lekar, 'alla lekar går att spela klart ' + lekar);
+  // Riktiga tryck: kurragömma och att bygga en egen lek
+  await p.click('#lekknapp'); await bild('14-lekar'); await p.click('#prat .k:has-text("Kurragömma")'); await p.evaluate(() => { for (let i = 0; i < 125; i++) __dockbyn.uppdatera(.05, i * .05); }); await p.waitForTimeout(100); await bild('15-kurragomma');
+  await p.click('#lekruta .k:has-text("✕")');
+  await p.click('#lekknapp'); await p.click('#prat .k:has-text("Hitta på en egen")'); await p.fill('#leknamn', 'Hoppleken');
+  for (const t of ['Bilda ring', 'Hoppa', 'Dansa', 'Ropa hurra']) await p.click(`#prat .svar .k:has-text("${t}")`);
+  await bild('16-egen-lek'); await p.click('#prat .k:has-text("Spara och lek")'); await p.waitForTimeout(1500); await bild('17-ring');
+  ok(await p.evaluate(() => __dockbyn.lek?.typ === 'egen' && __dockbyn.D.lekar[0].namn === 'Hoppleken' && __dockbyn.D.lekar[0].steg.join() === 'ring,hopp,dans,hurra'), 'egen lek sparas och startar');
+  await p.click('#lekruta .k:has-text("✕")');
+  // Rida och kasta boll
+  const rida = await p.evaluate(() => { const G = __dockbyn; const o = G.laggTill('d:enhorning', 700, 500); G.rid(o); G.spelare.mx = 1000; for (let i = 0; i < 40; i++) G.uppdatera(.05, i * .05); const med = Math.abs(o.x - G.spelare.x) < 5 && G.spelare.x > 900; G.avRid();
+    const h = G.fig.find(o => o.q.t === 'd:hund'); G.kastaBoll(h); for (let i = 0; i < 200 && h.hamta; i++) G.uppdatera(.05, i * .05); return med && !G.spelare.rid && !h.hamta; });
+  ok(rida, 'rida och kasta boll');
   // Karta och flera världar
   await p.click('#gaut'); await bild('12-karta');
   ok(await p.evaluate(() => document.querySelectorAll('#kartbild [data-p]').length === 3 && !/NaN|undefined/.test(document.querySelector('#kartbild').innerHTML)), 'kartan visar hela världen');
@@ -150,7 +185,7 @@ await Promise.all([['dator', 1280, 760, false], ['mobil', 390, 844, true], ['lig
     l = [v('Eddy (svenska)', 'sv-SE', true), v('Microsoft Bengt', 'sv-SE', true), v('Google svenska', 'sv-SE', false), v('Microsoft Sofie Online (Natural) - Swedish', 'sv-SE', false), v('Samantha', 'en-US', true)];
     const a = __dockbyn.valjRost().name; l = [v('Eddy (svenska)', 'sv-SE', true), v('Alva', 'sv-SE', true), v('Alva (förbättrad)', 'sv-SE', true)]; const b = __dockbyn.valjRost().name; l = []; return a.includes('Sofie') && b === 'Alva (förbättrad)' && __dockbyn.valjRost() === null; }), 'bästa svenska rösten väljs');
   await p.reload();
-  ok(await p.evaluate(() => { const D = __dockbyn.D; return D.varldar.length === 2 && D.varldar[1].namn === 'Rymdön' && D.foljer.length === 2 && D.dockor.n1.namn === 'Testa'; }), 'världar, gäng och egna figurer är sparade');
+  ok(await p.evaluate(() => { const D = __dockbyn.D; return D.varldar.length === 2 && D.varldar[1].namn === 'Rymdön' && D.foljer.length === 2 && D.dockor.n1.namn === 'Testa' && D.lekar.length === 1 && D.djur.a1.monster === 'stjarna'; }), 'världar, gäng och egna figurer är sparade');
   // Sparat från första versionen ska gå att läsa
   await p.evaluate(() => { const D = JSON.parse(localStorage['dockbyn-v1']); D.platser = D.varldar[0].platser; delete D.varldar; delete D.varld; delete D.djur; D.foljer = 'katt'; for (const k in D.dockor) { delete D.dockor[k].pers; if (k[0] === 'n' && k !== 'nova') delete D.dockor[k]; } for (const k in D.platser) D.platser[k].saker = D.platser[k].saker.filter(q => !/:[na]\d/.test(q.t)); __dockbyn.D.ljud = true; localStorage['dockbyn-v1'] = JSON.stringify(D); });
   await p.reload();
