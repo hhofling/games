@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6a8a">
+<title>Bryggbollen</title>
+<meta name="claude:search" content="Bryggbollen är ett bollspel på svenska där två roddbåtar i skärgården studsar en badboll mellan sig. Spela mot datorn på tre nivåer eller två personer på samma skärm, och träffa tunnor för längre båt, två bollar eller sjögräs. Ett racketspel, paddelspel, arkadspel i tecknad stil.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#0f6a8a;--ink:#0c3a52;--card:#fff;--edge:#0a4560;--accent:#d8402f;--veil:rgba(8,58,82,.86)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 Fredoka,Nunito,"Trebuchet MS",system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-x:clip}
+main{max-width:1000px;margin:auto;display:grid;gap:10px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{margin:0;font-size:2rem;line-height:1.05;font-weight:700}
+button{font:inherit;font-weight:600;color:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:3px solid var(--edge);background:var(--card);padding:4px 14px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+dl{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+dl div{background:var(--card);border-radius:12px;padding:5px 10px}
+dt{font-size:14px}dd{margin:0;font-size:1.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stage{position:relative;justify-self:center;width:min(100%,calc(68svh*640/460));container-type:inline-size}
+canvas{display:block;width:100%;aspect-ratio:640/460;border:5px solid var(--edge);border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#ov{position:absolute;inset:5px;border-radius:15px;background:var(--veil);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:10px;overflow:auto}
+#ov h2{margin:0;font-size:clamp(1.3rem,7cqw,2.1rem);line-height:1.05}
+#ov p{margin:0;max-width:40ch;font-size:clamp(.9rem,4cqw,1.05rem);line-height:1.3}
+#lv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#lv button{border-color:#fff;background:transparent;color:#fff;padding:2px 12px}
+#lv button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#go{background:var(--accent);border-color:#fff;color:#fff;font-size:1.2rem;padding:4px 26px}
+.msg{margin:0;min-height:1.4em;text-align:center;font-weight:600}
+.help{margin:0;text-align:center}
+#pad{display:none;gap:8px}
+#pad button{min-height:62px;font-size:1.05rem;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
+#pad button:active{background:var(--accent);color:#fff}
+.touch{display:none}
+@media(pointer:coarse){#pad{display:grid}.touch{display:block}.keys{display:none}}
+@media(max-width:560px){#ov{gap:7px;padding:6px}#lv{gap:4px}#lv button{padding:2px 8px;font-size:15px}dl{gap:5px}dl div{padding:4px 7px}h1{font-size:1.6rem;line-height:38px}nav{gap:5px}nav button{padding:4px 8px;font-size:15px}}
+h1,.msg,.help{color:#fff}#pad{display:none!important}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<script src="pwa.js" defer></script>
+</head><body><main>
+<header><h1>Bryggbollen</h1><nav id="tools">
+<button id="pause" disabled>Paus</button><button id="say">Läs upp</button><button id="snd">Ljud på</button></nav></header>
+<dl><div><dt id="n0">Du, röd</dt><dd id="p0">0</dd></div><div><dt id="n1">Datorn</dt><dd id="p1">0</dd></div><div><dt>Slag i rad</dt><dd id="sRally">0</dd></div><div><dt>Rekord</dt><dd id="sBest">0</dd></div></dl>
+<div class="stage"><canvas id="cv" aria-label="Spelplan"></canvas>
+<div id="ov"><h2 id="ovT">Bryggbollen</h2><p id="ovP">Ro upp och ner och studsa badbollen förbi motståndaren. Träffa tunnorna för att få hjälp. Först till 5 poäng vinner.</p><div id="lv" role="group" aria-label="Svårighet"></div><button id="go">Starta</button></div></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div id="pad"></div>
+<p class="help keys">Styr med musen, piltangenterna eller W och S. Vid två spelare har röd W och S, gul ↑ och ↓. P pausar.</p><p class="help touch">Dra med fingret på vattnet för att ro. Vid två spelare drar ni på var sin sida.</p>
+</main>
+<script src="spelhornan.js"></script>
+<script>if(window.Spelhornan)Spelhornan.knapp(document.getElementById('tools'));</script>
+<script>
+/* ---------- Gemensamt skal: meny, paus, ljud, tangenter, rekord ---------- */
+const $=id=>document.getElementById(id),W=640,H=460,KEY='bryggbollen-v1';
+const cv=$('cv'),g=cv.getContext('2d');cv.width=W*2;cv.height=H*2;g.scale(2,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let save={d:0,best:{},snd:true};
+try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+let state='menu',held=new Set(),clock=0,parts=[],msgT=0;
+
+let ac=null;
+function beep(f,dur=.1,type='sine',to=f,delay=0){
+  if(!save.snd||!ac)return;
+  const t=ac.currentTime+delay,o=ac.createOscillator(),v=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  v.gain.setValueAtTime(.12,t);v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+const tune=(...n)=>n.forEach((f,i)=>beep(f,.16,'triangle',f,i*.11));
+function say(t){$('msg').textContent=t;msgT=3}
+const set=(id,v)=>{const e=$(id);if(e.textContent!==String(v))e.textContent=v};
+
+function showOv(t,p,b){$('ovT').textContent=t;$('ovP').textContent=p;$('go').textContent=b;$('ov').hidden=false;$('lv').hidden=state==='paused';$('pause').disabled=state!=='paused';$('pause').textContent=state==='paused'?'Fortsätt':'Paus'}
+function play(){state='play';$('ov').hidden=true;$('pause').disabled=false;$('pause').textContent='Paus';held.clear();document.activeElement?.blur()}
+function pause(){if(state==='play'){state='paused';showOv('Paus','Ta en vilostund. Spelet väntar på dig.','Fortsätt')}else if(state==='paused')play()}
+function gameOver(t,p){state='over';showOv(t,p,'Spela igen');$('go').focus({preventScroll:true})}
+function record(score){const old=save.best[save.d]||0;if(score>old){save.best[save.d]=score;store();return ' Nytt rekord!'}return ''}
+
+/* Gemensam topplista (spelhornan.js) */
+function rapport(poang,extra=''){if(window.Spelhornan&&poang>0)Spelhornan.rapportera(KEY.slice(0,-3),LEVELS[save.d].id,{poang,namn:LEVELS[save.d].name+extra})}
+
+function drawLevels(){
+  $('lv').innerHTML=LEVELS.map((l,i)=>`<button id="lv${i}" aria-pressed="${i===save.d}">${l.name}</button>`).join('');
+  LEVELS.forEach((l,i)=>$('lv'+i).onclick=()=>{save.d=i;store();drawLevels();$('lv'+i).focus();onLevel()});
+}
+$('go').onclick=()=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(e){}
+  if(state==='paused')return play();
+  parts=[];newGame();play();
+};
+$('pause').onclick=pause;
+const sndText=()=>$('snd').textContent=save.snd?'Ljud på':'Ljud av';sndText();
+$('snd').onclick=e=>{save.snd=!save.snd;store();sndText();e.currentTarget.blur()};
+if(!('speechSynthesis' in window))$('say').hidden=true;
+$('say').onclick=e=>{
+  e.currentTarget.blur();const s=speechSynthesis;if(s.speaking)return s.cancel();
+  const help=[...document.querySelectorAll('.help')].find(x=>x.offsetParent);
+  const u=new SpeechSynthesisUtterance(($('ov').hidden?'':$('ovT').textContent+'. '+$('ovP').textContent+' ')+help.textContent);u.lang='sv-SE';u.rate=.95;s.speak(u);
+};
+function press(a){held.add(a);if(state==='play')onPress(a)}
+addEventListener('keydown',e=>{
+  if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)pause();return}
+  const a=KEYS[e.code];if(!a||state!=='play')return;
+  e.preventDefault();if(!e.repeat)press(a);
+});
+addEventListener('keyup',e=>{const a=KEYS[e.code];if(a)held.delete(a)});
+addEventListener('blur',()=>{held.clear();if(state==='play')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause()});
+document.querySelectorAll('#pad button').forEach(b=>{
+  b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=()=>held.delete(b.dataset.a);
+  b.oncontextmenu=e=>e.preventDefault();
+});
+
+/* Små ritverktyg */
+function dot(x,y,r,c,ry=r,rot=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,ry,rot,0,TAU);g.fill()}
+function box(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function line(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+function text(s,x,y,size,c){g.font=`700 ${size}px Fredoka,sans-serif`;g.textAlign='center';g.fillStyle=c;g.fillText(s,x,y)}
+function burst(x,y,c,n=8,v=90){for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(.3,1)*v;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:rnd(2,5),c,t:.5,m:.5})}}
+function floatText(x,y,s,c='#fff'){parts.push({x,y,vx:0,vy:-35,s,c,t:1,m:1})}
+function stepParts(dt){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}parts=parts.filter(p=>p.t>0)}
+function drawParts(){for(const p of parts){g.globalAlpha=clamp(p.t/p.m*1.5,0,1);p.s?text(p.s,p.x,p.y,17,p.c):dot(p.x,p.y,p.r,p.c)}g.globalAlpha=1}
+
+let last=0,acc=0;const STEP=1/60;
+function frame(t){
+  acc+=Math.min(.1,(t-last)/1000||0);last=t;
+  while(acc>=STEP){acc-=STEP;clock+=STEP;if(state==='play'){update(STEP);stepParts(STEP);if(msgT>0&&(msgT-=STEP)<=0)$('msg').textContent=''}}
+  draw();requestAnimationFrame(frame);
+}
+
+/* ---------- Själva spelet ---------- */
+const LEVELS=[
+  {id:'easy',name:'Lätt',speed:135,err:62,ball:250},
+  {id:'medium',name:'Medel',speed:215,err:40,ball:300},
+  {id:'hard',name:'Svår',speed:330,err:22,ball:350},
+  {name:'2 spelare',two:true,ball:290}
+];
+const KEYS={KeyW:'up1',KeyS:'down1',ArrowUp:'up2',ArrowDown:'down2'};
+const GOAL=5,TOP=34,BOT=H-34,R=11,LONG=88;
+const NAMES=['Röd','Gul'],HULL=[['#d8402f','#97261a'],['#ffc62e','#c48708']];
+const GIFTS={long:'Längre båt',twin:'Två bollar',weed:'Sjögräs: motståndaren blir långsam'};
+let L,boats,balls,gift,giftT,pts,rally,best,serveT,server,rings=[];
+
+function onLevel(){set('sBest',save.best[save.d]||0);set('n0',LEVELS[save.d].two?'Röd':'Du, röd');set('n1',LEVELS[save.d].two?'Gul':'Datorn')}
+function newGame(){L=LEVELS[save.d];pts=[0,0];best=0;boats=[0,1].map(i=>({i,x:i?W-34:34,y:H/2,v:0,len:LONG,long:0,weed:0,aim:null,err:0}));server=pick([0,1]);giftT=6;gift=null;balls=[];serve()}
+function serve(){balls=[];rally=0;serveT=1.1;gift=null;hud()}
+function launch(x=W/2,y=H/2,dir=server?1:-1,sp=L.ball){const a=rnd(-.5,.5);balls.push({x,y,vx:Math.cos(a)*sp*dir,vy:Math.sin(a)*sp,sp,spin:0,hit:-1})}
+function hud(){set('p0',pts[0]);set('p1',pts[1]);set('sRally',rally)}
+function onPress(){}
+/* Dra med finger eller mus. Vid två spelare styr varje sida sin egen båt. */
+function drag(e){
+  if(state!=='play')return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height*H;
+  if(e.type==='pointerdown'){e.target.setPointerCapture(e.pointerId);side[e.pointerId]=L.two&&x>.5?1:0}
+  if(e.pointerType==='mouse'&&L.two&&!e.buttons)return;
+  boats[side[e.pointerId]??0].aim=y;
+}
+const side={};cv.onpointerdown=cv.onpointermove=drag;cv.onpointerup=cv.onpointercancel=e=>{if(L.two||e.pointerType!=='mouse')boats[side[e.pointerId]??0].aim=null;delete side[e.pointerId]};
+
+function moveBoat(b,dt){
+  let v=0,max=430;const k=i=>(held.has('down'+i)?1:0)-(held.has('up'+i)?1:0);
+  if(b.i===1&&!L.two){
+    max=L.speed;const inc=balls.filter(o=>o.vx>0).sort((a,c)=>(b.x-a.x)/a.vx-(b.x-c.x)/c.vx)[0];
+    let ty=H/2;if(inc){ty=inc.y;if(inc.x>W*.35){ty=inc.y+inc.vy*(b.x-inc.x)/inc.vx;const span=BOT-TOP-2*R,m=((ty-TOP-R)%(2*span)+2*span)%(2*span);ty=TOP+R+(m>span?2*span-m:m)}ty+=b.err}
+    v=clamp((ty-b.y)*8,-max,max);
+  }else{
+    const d=L.two?k(b.i+1):clamp(k(1)+k(2),-1,1);
+    if(d){v=d*380;b.aim=null}else if(b.aim!=null)v=clamp((b.aim-b.y)*16,-900,900);
+  }
+  if(b.weed>0)v*=.45;
+  b.long-=dt;b.weed-=dt;b.len+=((b.long>0?LONG*1.55:LONG)-b.len)*Math.min(1,dt*6);
+  const old=b.y;b.y=clamp(b.y+v*dt,TOP+b.len/2,BOT-b.len/2);b.v=(b.y-old)/dt;
+}
+function update(dt){
+  boats.forEach(b=>moveBoat(b,dt));
+  for(const r of rings)r.t-=dt;rings=rings.filter(r=>r.t>0);
+  if(serveT>0){if((serveT-=dt)<=0){launch();beep(440,.12,'triangle',660)}return}
+  if(gift){gift.t-=dt;gift.y+=Math.sin(clock*1.6)*12*dt;if(gift.t<0)gift=null}
+  else if((giftT-=dt)<0){giftT=rnd(7,11);gift={k:pick(Object.keys(GIFTS)),x:rnd(W*.36,W*.64),y:rnd(TOP+50,BOT-50),t:12}}
+  for(const b of [...balls]){
+    const ox=b.x;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vy*dt*.03+dt*2;
+    if(b.y<TOP+R&&b.vy<0||b.y>BOT-R&&b.vy>0){b.vy*=-1;b.y=clamp(b.y,TOP+R,BOT-R);splash(b);beep(240,.06,'triangle')}
+    for(const p of boats){
+      const d=p.i?1:-1,edge=p.x-d*13;
+      if(Math.sign(b.vx)===d&&(edge-(ox+d*R))*d>=-6&&(edge-(b.x+d*R))*d<=0&&Math.abs(b.y-p.y)<p.len/2+R*.8){
+        const off=clamp((b.y-p.y)/(p.len/2),-1,1);b.sp=Math.min(b.sp*1.045,680);const a=off*.95;
+        b.vx=-d*Math.cos(a)*b.sp;b.vy=Math.sin(a)*b.sp+p.v*.12;b.x=edge-d*R;b.hit=p.i;
+        rally++;if(rally>best)best=rally;splash(b);beep(p.i?520:390,.09,'triangle',p.i?620:470);
+        if(!L.two)boats[1].err=rnd(-L.err,L.err);
+      }
+    }
+    if(gift&&b.hit>=0&&Math.hypot(b.x-gift.x,b.y-gift.y)<R+17){
+      const me=boats[b.hit],k=gift.k;gift=null;say(NAMES[b.hit]+' fick: '+GIFTS[k]);tune(660,880);
+      if(k==='long')me.long=10;if(k==='weed')boats[1-b.hit].weed=5;if(k==='twin')launch(b.x,b.y,-Math.sign(b.vx),b.sp*.85);
+      if(k==='twin')balls.at(-1).hit=b.hit;
+    }
+    if(b.x<-R||b.x>W+R){
+      const w=b.x<0?1:0;balls.splice(balls.indexOf(b),1);pts[w]++;hud();floatText(w?W*.75:W*.25,H/2-40,'Poäng!');splash({x:clamp(b.x,8,W-8),y:b.y});
+      w&&!L.two?beep(300,.3,'triangle',160):tune(523,784);server=w;
+      if(pts[w]>=GOAL)return finish(w);
+    }
+  }
+  if(!balls.length)serve();hud();
+}
+function finish(w){
+  hud();const r=record(best);onLevel();
+  gameOver(L.two?NAMES[w]+' båt vann!':w?'Datorn vann':'Du vann!',`${pts[0]}–${pts[1]}. Längsta bollduellen var ${best} slag.${r}`);
+  if(!w||L.two)tune(523,659,784,1046);
+  if(!L.two)rapport(best,' · längsta bollduell');
+}
+const splash=b=>rings.push({x:b.x,y:b.y,t:.6});
+
+/* ---- Bild ---- */
+const bg=document.createElement('canvas');bg.width=W*2;bg.height=H*2;
+{const c=bg.getContext('2d');c.scale(2,2);
+ const s=c.createLinearGradient(0,0,W,H);s.addColorStop(0,'#2fb3c2');s.addColorStop(1,'#1580a3');c.fillStyle=s;c.fillRect(0,0,W,H);
+ /* kobbar och tallar längs kanterna */
+ for(const top of[1,0]){
+  const y=top?0:H,d=top?1:-1;
+  for(const[col,h]of[['#8fe0da',33],['#b98f7c',27],['#e3bca4',22]]){c.fillStyle=col;c.beginPath();c.moveTo(0,y);for(let x=0;x<=W;x+=40)c.quadraticCurveTo(x-20,y+d*(h+3),x,y+d*(h-3-(x/40%3)*2));c.lineTo(W,y);c.fill()}
+  for(let i=0;i<13;i++){const x=20+i*51+(i%3)*7,Y=y+d*(8+(i%2)*2);c.fillStyle='rgba(60,40,40,.25)';c.beginPath();c.arc(x+3,Y+3,9,0,TAU);c.fill();for(const[r,k]of[[9,'#24664c'],[6,'#37895f'],[3,'#62b07a']]){c.fillStyle=k;c.beginPath();for(let j=0;j<14;j++){const a=j/14*TAU,q=j%2?r*.7:r;c.lineTo(x+Math.cos(a)*q,Y+Math.sin(a)*q)}c.fill()}}
+ }
+}
+function drawBoat(b){
+  const h=b.len/2,[c,d]=HULL[b.i];g.save();g.translate(b.x,b.y);
+  const hull=(w,h,o)=>{g.beginPath();g.moveTo(o,-h);g.bezierCurveTo(w+o,-h*.55,w+o,h*.6,w*.55+o,h);g.lineTo(-w*.55+o,h);g.bezierCurveTo(-w+o,h*.6,-w+o,-h*.55,o,-h);g.fill()};
+  g.fillStyle='rgba(5,50,75,.3)';hull(15,h,4);g.fillStyle=d;hull(15,h,0);g.fillStyle=c;hull(13,h-2,-1);g.fillStyle='#8a5a35';hull(9,h-10,0);
+  for(const y of[-h*.35,h*.42])box(-10,y,20,6,2,'#d9a869');
+  const o=Math.sin(clock*(Math.abs(b.v)>20?14:2))*8,s=b.i?1:-1; /* åran pekar bort från planen */
+  line('#f3dcb4',3,0,6,s*22,6+o);dot(s*24,6+o,4,'#f3dcb4',7);
+  dot(0,4,8,b.i?'#2f6db0':'#fff');dot(0,3,6,b.i?'#6b4321':'#f0b76a');dot(-s*3,3,3,b.i?'#f0b76a':'#c98a3c');
+  if(b.weed>0)for(let i=0;i<5;i++)line('#2f8f55',3,-14+i*7,h*.7,-10+i*7,h*.2+Math.sin(clock*4+i)*4,-14+i*7,-h*.4);
+  g.restore();
+}
+function drawBall(b){
+  dot(b.x+4,b.y+6,R,'rgba(5,50,75,.3)');g.save();g.translate(b.x,b.y);g.rotate(b.spin);
+  ['#fff','#ff5a4d','#fff','#ffcf3a','#fff','#35b06a'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,0);g.arc(0,0,R,i*TAU/6,(i+1)*TAU/6+.03);g.fill()});dot(0,0,2.5,'#fff');g.restore();dot(b.x-4,b.y-4,2.5,'rgba(255,255,255,.8)');
+}
+function draw(){
+  g.drawImage(bg,0,0,W,H);
+  for(let i=0;i<22;i++){const x=(i*137+clock*9)%(W+60)-30,y=TOP+14+(i*83)%(BOT-TOP-28);line('rgba(255,255,255,.28)',2,x-9,y,x-4,y-3,x,y,x+5,y-3,x+10,y)}
+  line('rgba(255,255,255,.7)',2,W/2,TOP,W/2,BOT);for(let y=TOP+14;y<BOT;y+=30){const o=Math.sin(clock*2+y)*1.5;dot(W/2+o,y,6,'#d8402f');dot(W/2+o,y,6,'#fff',2)}
+  for(const r of rings){g.strokeStyle=`rgba(255,255,255,${r.t})`;g.lineWidth=3;g.beginPath();g.arc(r.x,r.y,10+(.6-r.t)*50,0,TAU);g.stroke()}
+  if(gift){const{x,y,k}=gift,o=Math.sin(clock*3)*2;dot(x+3,y+5,17,'rgba(5,50,75,.3)');dot(x,y+o,17,'#8a5a35');dot(x,y+o,14,'#e9c48d');
+    if(k==='long'){line('#d8402f',4,x,y-8+o,x,y+8+o);line('#d8402f',3,x-4,y-5+o,x,y-9+o,x+4,y-5+o);line('#d8402f',3,x-4,y+5+o,x,y+9+o,x+4,y+5+o)}
+    if(k==='twin'){dot(x-5,y+o,5,'#ff5a4d');dot(x+5,y+o,5,'#2f6db0')}
+    if(k==='weed')for(const a of[-6,0,6])line('#2f8f55',3,x+a,y+8+o,x+a+3,y+o,x+a,y-8+o)}
+  boats.forEach(drawBoat);balls.forEach(drawBall);
+  if(serveT>0)drawBall({x:W/2,y:H/2,spin:clock*2});
+  drawParts();
+}
+
+drawLevels();onLevel();newGame();requestAnimationFrame(frame);
+</script></body></html>
