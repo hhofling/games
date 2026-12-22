@@ -144,7 +144,7 @@ kbd{font-family:inherit; font-weight:600; background:var(--card); border:2px sol
     <button class="ctl turn" type="button" data-k="turn" aria-label="Vänd"><b>⇄</b>Vänd</button>
     <button class="ctl gas" type="button" data-k="gas" aria-label="Gasa"><b>▶</b>Gasa</button>
   </div>
-  <p class="keys">Tangenter: <kbd>↑</kbd> gasa, <kbd>↓</kbd> bromsa, <kbd>←</kbd> <kbd>→</kbd> luta bakåt och framåt, <kbd>R</kbd> börja om.<span id="advkeys" hidden> På äventyrsbanorna: <kbd>V</kbd> vänd, <kbd>F</kbd> tillbaka till flaggan.</span></p>
+  <p class="keys">Tangenter: <kbd>↑</kbd> gasa, <kbd>↓</kbd> bromsa, <kbd>←</kbd> <kbd>→</kbd> luta bakåt och framåt, <kbd>R</kbd> börja om.<span id="advkeys" hidden> På Äventyr och Flygande öar: <kbd>V</kbd> vänd, <kbd>F</kbd> tillbaka till flaggan.</span></p>
 </div>
 
 <script src="spelhornan.js"></script>
@@ -215,6 +215,9 @@ const LEVELS=[
    tramp x1,x2,h,kraft = studsmatta   ball x,h,r = gummiboll   loop x,r = loop på marken
    boost x1,x2,h,riktning = fartpilar   stop x,h,höjd = däckstapel   key x,h = nyckel
    cp x,h,riktning = kontrollflagga   goal x,h = mål (öppnas när alla nycklar är tagna)   sign x,h,text = skylt
+   o x,h,x,h,... = flygande ö (som plat)   flyg x1,x2,h,dx,dh,sek = ö som åker dx åt sidan och dh uppåt och tillbaka
+   moln x1,x2,h,kraft = moln att studsa på   kanon x,h,vx,vy = kanon (skjuter bara om hojen är vänd åt samma håll)
+   vind x1,x2,h1,h2 = fläkt som lyfter   boost kan ha en egen toppfart sist   loop kan ha höjden h sist
    Kontrollera banorna med: node verktyg/hojhoppet-aventyr.mjs */
 const AVENTYR=[
  {id:'a-studs',adv:1,name:'Studsmattorna',hint:'Kör på studsmattan med gasen i, så studsar du upp på plankorna. Ta båda nycklarna!',par:13,ops:[['flat',3400],['wall',300]],ob:[
@@ -250,7 +253,33 @@ const AVENTYR=[
   ['plat',2500,300,3240,300],['cp',3100,300,-1],['tramp',2330,2460,290,560],['plat',1600,400,2260,400],['stop',1600,400,60],['key',1720,445],
   ['ball',2020,-50,50],['ball',2200,-50,50],['ball',2380,-50,50],['plat',1960,400,2300,520,3500,520],['stop',3500,520,60],['key',2900,565],['goal',3330,520]]}
 ];
-LEVELS.push(...AVENTYR);
+/* Flygande öar: banor högt uppe i luften, med vatten långt där nere. */
+const HIMMEL=[
+ {id:'h-oar',adv:1,grupp:'himmel',name:'De första öarna',hint:'Ta fart och hoppa från ö till ö. Varje ö har en liten ramp på slutet.',par:11,ops:[['flat',500],['ramp',180,60],['gap',2140,60],['flat',800],['wall',300]],ob:[
+  ['sign',330,0,'Hoppa!'],['o',880,40,1200,40,1330,90],['key',1050,85],['o',1540,80,1860,80,1990,140],['cp',1640,80],['key',1930,200],['o',2220,120,2640,120],['key',2450,165],['goal',3250,0]]},
+ {id:'h-moln',adv:1,grupp:'himmel',name:'Molnstudsen',hint:'Studsa på molnen upp till den höga ön. Vänd sedan och studsa ännu högre på vägen hem!',par:22,ops:[['flat',560],['gap',2200,0],['flat',300],['wall',900]],ob:[
+  ['sign',330,0,'Studsa!'],['moln',580,760,4,620],['moln',850,1050,150,640],['moln',1060,1270,290,660],['o',1400,430,2150,430],['stop',2150,430,60],['key',2070,475],['cp',1900,430,-1],
+  ['moln',1130,1320,400,700],['moln',790,990,540,700],['key',690,850],['o',200,660,730,660],['stop',200,660,60],['goal',300,660]]},
+ {id:'h-kanon',adv:1,grupp:'himmel',name:'Kanonön',hint:'Kör in i kanonen, så skjuter den iväg dig till nästa ö. Vänd på den högsta ön och ta kanonen tillbaka!',par:18,ops:[['flat',700],['gap',2900,0],['flat',300],['wall',900]],ob:[
+  ['kanon',520,0,520,950],['o',1150,400,1900,400],['key',1600,445],['cp',1450,400],['kanon',1820,400,470,950],['o',2330,800,3150,800],['stop',3150,800,60],['key',3060,845],['cp',2850,800,-1],
+  ['kanon',2420,800,-560,800],['o',1050,960,1750,960],['stop',1050,960,60],['key',1500,1005],['goal',1150,960]]},
+ {id:'h-flakt',adv:1,grupp:'himmel',name:'Fläktarna',hint:'Fläktarna blåser uppåt. Håll gasen inne så svävar du över till nästa ö.',par:15,ops:[['flat',560],['gap',2300,0],['flat',300],['wall',900]],ob:[
+  ['sign',330,0,'Sväva!'],['vind',600,960,-40,330],['o',980,240,1420,240],['key',1200,285],['cp',1120,240],['vind',1460,1820,190,560],['o',1840,470,2450,470],['stop',2450,470,60],['key',2360,515],['cp',2200,470,-1],
+  ['vind',1440,1800,570,800],['o',700,690,1400,690],['stop',700,690,60],['key',1050,735],['goal',800,690]]},
+ {id:'h-flyg',adv:1,grupp:'himmel',name:'Flygande färjor',hint:'De här öarna flyger fram och tillbaka! Vänta in ön, kör ombord, bromsa och åk med.',par:60,ops:[['flat',600],['gap',2500,0],['flat',300],['wall',900]],ob:[
+  ['sign',400,0,'Vänta!'],['flyg',600,910,0,610,0,9],['o',1520,0,1950,0],['key',1750,45],['cp',1640,0],['flyg',1950,2270,0,0,330,11],['o',2270,330,2800,330],['stop',2800,330,60],['key',2720,375],['cp',2560,330,-1],
+  ['o',1560,330,1950,330],['flyg',1245,1560,330,-440,0,10],['o',380,330,805,330],['stop',380,330,60],['key',650,375],['goal',460,330]]},
+ {id:'h-jatte',adv:1,grupp:'himmel',name:'Raketrampen',hint:'Det högsta hoppet i hela spelet! Fartpilarna ger raketfart. Håll hojen rak i luften.',par:18,ops:[['flat',1000],['ramp',340,190],['gap',1160,190],['flat',1500],['wall',900]],ob:[
+  ['sign',330,0,'Raket!'],['boost',500,1330,0,1,980],['key',1900,520],['cp',2850,0],['key',3850,45],['cp',3600,0,-1],['boost',2760,3450,0,-1,980],['plat',2750,260,3100,0],['o',900,380,1950,380],['stop',900,380,60],['goal',1000,380]]},
+ {id:'h-loop',adv:1,grupp:'himmel',name:'Loop bland molnen',hint:'Loopar på flygande öar, gummibollar i luften och ett moln att landa på. Full gas!',par:24,ops:[['flat',500],['ramp',180,60],['gap',2900,60],['flat',300],['wall',900]],ob:[
+  ['o',880,40,1700,40,1820,90],['boost',960,1120,40,1],['loop',1380,105,40],['key',1380,205],['cp',1010,40],['ball',2060,60,50],['ball',2210,60,50],['moln',2330,2500,20,720],
+  ['o',2560,220,3300,220],['stop',3300,220,60],['key',3210,265],['cp',3030,220,-1],['moln',2290,2470,190,760],['o',1000,440,2200,440],['boost',1900,2060,440,-1],['loop',1640,110,440],['stop',1000,440,60],['key',1640,630],['goal',1080,440]]},
+ {id:'h-mastare',adv:1,grupp:'himmel',name:'Himmelsmästaren',hint:'Kanon, fläkt, moln, färja och raketramp på samma bana. Kan du ta alla fem nycklarna?',par:39,ops:[['flat',700],['gap',4300,0],['flat',300],['wall',1200]],ob:[
+  ['kanon',500,0,520,900],['o',1100,300,1650,300],['key',1400,345],['cp',1250,300],['vind',1690,2040,250,620],['o',2060,530,2500,530],['key',2300,575],['cp',2200,530],
+  ['moln',2590,2770,440,700],['o',2880,600,3300,600],['key',3080,645],['cp',2980,600],['flyg',3300,3630,600,500,150,12],['o',4130,750,4750,750],['stop',4750,750,60],['key',4660,795],['cp',4400,750,-1],
+  ['kanon',4220,750,-560,1000],['o',2650,1050,3650,1050],['boost',3000,3300,1050,-1,900],['plat',2500,1130,2700,1050],['key',2250,1205],['o',900,1000,2000,1000],['stop',900,1000,60],['goal',1000,1000]]}
+];
+LEVELS.push(...AVENTYR,...HIMMEL);
 
 function buildLevel(L){
   const P=[];let x=-500,y=0;
@@ -277,15 +306,19 @@ function buildLevel(L){
   if(L.adv)ops.flat(120);else ops.flat(500);
   for(const o of L.ops)ops[o[0]](...o.slice(1));
   pt(x+1400,y);
-  const T={P,pits,cps,signs,deco,goal,start:0,t:0,adv:!!L.adv,ev:[],plats:[],tramps:[],balls:[],loops:[],boosts:[],stops:[],keys:[],flags:[],goalAt:null};
+  const T={P,pits,cps,signs,deco,goal,start:0,t:0,adv:!!L.adv,ev:[],plats:[],tramps:[],balls:[],loops:[],boosts:[],stops:[],keys:[],flags:[],kanoner:[],vindar:[],goalAt:null};
   for(const [k,...a] of L.ob||[]){
-    if(k==='plat'){const pts=[];for(let i=0;i<a.length;i+=2)pts.push({x:a[i],y:-a[i+1]});T.plats.push({k,pts,off:0,sv:0});}
+    if(k==='plat'||k==='o'){const pts=[];for(let i=0;i<a.length;i+=2)pts.push({x:a[i],y:-a[i+1]});T.plats.push({k,pts,off:0,sv:0});}
     else if(k==='lift')T.plats.push({k,pts:[{x:a[0],y:-a[2]},{x:a[1],y:-a[2]}],off:0,sv:0,rise:a[3]-a[2],per:a[4]});
+    else if(k==='flyg')T.plats.push({k,pts:[{x:a[0],y:-a[2]},{x:a[1],y:-a[2]}],x1:a[0],x2:a[1],off:0,sv:0,sx:0,dx:a[3],dh:a[4],per:a[5]});
+    else if(k==='moln')T.tramps.push({moln:true,x1:a[0],x2:a[1],y:-a[2],pow:a[3],sq:0});
+    else if(k==='kanon')T.kanoner.push({x:a[0],y:-a[1],vx:a[2],vy:a[3],sq:0});
+    else if(k==='vind')T.vindar.push({x1:a[0],x2:a[1],y2:-a[2],y1:-a[3]});
     else if(k==='ras')T.plats.push({k,pts:[{x:a[0],y:-a[2]},{x:a[1],y:-a[2]}],off:0,sv:0,hit:-1});
     else if(k==='tramp')T.tramps.push({x1:a[0],x2:a[1],y:-a[2],pow:a[3],sq:0});
     else if(k==='ball')T.balls.push({x:a[0],y:-a[1],r:a[2],sq:0});
-    else if(k==='loop')T.loops.push({x:a[0],r:a[1],y:groundY({P},a[0])-a[1]});
-    else if(k==='boost')T.boosts.push({x1:a[0],x2:a[1],y:-a[2],d:a[3]});
+    else if(k==='loop')T.loops.push({x:a[0],r:a[1],y:(a[2]===undefined?groundY({P},a[0]):-a[2])-a[1]});
+    else if(k==='boost')T.boosts.push({x1:a[0],x2:a[1],y:-a[2],d:a[3],v:a[4]||PH.BOOSTV,ramp:!!a[4]});
     else if(k==='stop')T.stops.push({x:a[0],y2:-a[1],y1:-a[1]-a[2]});
     else if(k==='key')T.keys.push({x:a[0],y:-a[1],got:false});
     else if(k==='cp')T.flags.push({x:a[0],y:-a[1],d:a[2]||1});
@@ -358,15 +391,20 @@ function bodyVel(b){let x=0,y=0,m=0;for(const q of b.p){x+=(q.x-q.px)*q.m;y+=(q.
 function kick(b,v,vx,vy,keep){ // ger hela hojen en ny fart; keep = hur mycket av snurren som blir kvar
   for(const q of b.p){const rx=q.x-q.px-v.x*PH.DT,ry=q.y-q.py-v.y*PH.DT;q.px=q.x-vx*PH.DT-rx*keep;q.py=q.y-vy*PH.DT-ry*keep;}
 }
+function vila(t,per){ // 0..1..0 med paus i ändlägena, så att man hinner köra ombord
+  return Math.max(0,Math.min(1,(1-Math.cos(2*Math.PI*t/per))*.75-.25));
+}
 function moveThings(T){
   T.t+=PH.DT;
   for(const p of T.plats){
     const o=p.off;
-    if(p.k==='lift')p.off=-p.rise*(1-Math.cos(2*Math.PI*T.t/p.per))/2;
+    if(p.k==='lift')p.off=-p.rise*vila(T.t,p.per);
+    else if(p.k==='flyg'){
+      const u=vila(T.t,p.per),x=p.x1+p.dx*u;p.sx=x-p.pts[0].x;p.pts[0].x=x;p.pts[1].x=p.x2+p.dx*u;p.off=-p.dh*u;}
     else if(p.k==='ras'&&p.hit>=0){const t=T.t-p.hit;p.off=t<.55?0:t<3.5?700*(t-.55)*(t-.55):0;if(t>=3.5)p.hit=-1;}
     p.sv=p.off-o;if(p.k==='ras'&&p.hit<0)p.sv=0;
   }
-  for(const a of [T.tramps,T.balls])for(const o of a)o.sq=Math.max(0,o.sq-PH.DT*3);
+  for(const a of [T.tramps,T.balls,T.kanoner])for(const o of a)o.sq=Math.max(0,o.sq-PH.DT*3);
 }
 function advBefore(b,T,inp){ // körs en gång per steg, innan hjulen trycks ut ur underlaget
   const W=b.p;b.bc=Math.max(0,b.bc-PH.DT);
@@ -377,6 +415,19 @@ function advBefore(b,T,inp){ // körs en gång per steg, innan hjulen trycks ut 
     // hjälp: står ena hjulet redan på plankan får det andra komma upp om det nästan nådde fram
     for(let w=0;w<2;w++)if(!W[w].on[i]&&W[1-w].on[i]&&s[w]>2)W[w].on[i]=true;
   });
+  // en ö som åker åt sidan tar med sig hojen
+  const bar=T.plats.find((pl,i)=>pl.k==='flyg'&&pl.sx&&[0,1].some(w=>{if(!W[w].on[i])return false;const n=platS(pl,W[w].x,W[w].y);return !n.out&&n.s<PH.WR+3;}));
+  if(bar)for(const q of W){q.x+=bar.sx;q.px+=bar.sx;}
+  for(const o of T.kanoner){
+    if(b.bc>0||b.dir*o.vx<0||!W.slice(0,2).some(q=>Math.abs(q.x-o.x)<24&&q.y<o.y&&q.y>o.y-60))continue;
+    kick(b,bodyVel(b),o.vx,-o.vy,0);b.bc=.4;o.sq=1;T.ev.push('kanon');
+  }
+  const mx=(W[0].x+W[1].x)/2,my=(W[0].y+W[1].y)/2;
+  for(const o of T.vindar)if(mx>o.x1&&mx<o.x2&&my<o.y2&&my>o.y1){
+    const v=bodyVel(b),up=v.y>-430?PH.G+950:PH.G*.6;
+    for(const q of W){q.py+=up*PH.DT*PH.DT;if(inp.gas&&v.x*b.dir<300)q.px-=b.dir*350*PH.DT*PH.DT;}
+    if(!o.t||T.t-o.t>1.5)T.ev.push('vind');o.t=T.t;
+  }
   for(const q of [W[0],W[1]])T.loops.forEach((l,i)=>{
     const th=Math.atan2(q.x-l.x,q.y-l.y);
     if(q.lp&&q.lp.i===i){
@@ -390,7 +441,7 @@ function advBefore(b,T,inp){ // körs en gång per steg, innan hjulen trycks ut 
     const q=W[w];if(q.x<t.x1||q.x>t.x2)continue;
     const s=t.y-q.y;if(s>PH.WR+1||s<-14)continue;
     const v=bodyVel(b);if(v.y<-60)continue;
-    let vx=Math.max(-360,Math.min(360,v.x));
+    const tak=t.moln?250:360;let vx=Math.max(-tak,Math.min(tak,v.x));
     if(inp.gas&&vx*b.dir<220)vx=220*b.dir;
     kick(b,v,vx,-t.pow,.3);t.sq=1;b.bc=.2;T.ev.push('boing');
   }
@@ -402,10 +453,11 @@ function advBefore(b,T,inp){ // körs en gång per steg, innan hjulen trycks ut 
     kick(b,v,vx,v.y+ny*k,.3);o.sq=1;b.bc=.12;T.ev.push('boing');
   }
   for(const o of T.boosts)for(let w=0;w<2;w++){
-    const q=W[w];if(q.x<o.x1||q.x>o.x2||Math.abs(q.y+PH.WR-o.y)>8)continue;
-    const v=bodyVel(b);if(v.x*o.d<20||v.x*o.d>PH.BOOSTV)continue;
+    const q=W[w];if(q.x<o.x1||q.x>o.x2||(o.ramp?!b.was[w]||Math.abs(q.y-o.y)>290:Math.abs(q.y+PH.WR-o.y)>8))continue;
+    const v=bodyVel(b),ux=o.ramp?(W[1].x-W[0].x)/(2*b.half):o.d,uy=o.ramp?(W[1].y-W[0].y)/(2*b.half):0; // raketpilar följer rampen uppåt
+    if(v.x*o.d<20||ux*o.d<=0||v.x*ux+v.y*uy>o.v)continue;
     if(!o.t||T.t-o.t>.6)T.ev.push('boost');o.t=T.t;
-    for(const p of W)p.px-=o.d*2200*PH.DT*PH.DT;
+    for(const p of W){p.px-=ux*2200*PH.DT*PH.DT;p.py-=uy*2200*PH.DT*PH.DT;}
   }
 }
 function hitWheel(b,w,n,sv){
@@ -474,7 +526,7 @@ function stepBike(b,T,inp){
     F.x+=px*k;F.y+=py*k;R.x-=px*k;R.y-=py*k;
     H.x+=ax*k*.4*b.dir;H.y+=ay*k*.4*b.dir;
   }
-  b.con=[null,null];
+  b.was=b.con;b.con=[null,null];
   if(T.adv)advBefore(b,T,inp);
   for(let it=0;it<PH.IT;it++){
     for(const c of b.L){
@@ -567,14 +619,14 @@ function engine(on,speed){
 
 /* ---------- Banval ---------- */
 function buildLevelBar(){
-  const bar=$('levels'),adv=!!LEVELS[cur].adv;bar.innerHTML='';
-  [['Klassiska',false],['Äventyr',true]].forEach(([t,a])=>{
+  const bar=$('levels'),adv=grupp(LEVELS[cur]);bar.innerHTML='';
+  [['Flygande öar','himmel'],['Äventyr','aventyr'],['Klassiska','klassisk']].forEach(([t,a])=>{
     const b=document.createElement('button');b.type='button';b.className='lvl tab';b.textContent=t;b.setAttribute('aria-pressed',String(a===adv));
     b.onclick=()=>{if(a!==adv)loadLevel(firstLevel(a));};bar.appendChild(b);
   });
   let nr=0;
   LEVELS.forEach((L,i)=>{
-    if(!!L.adv!==adv)return;nr++;
+    if(grupp(L)!==adv)return;nr++;
     const b=document.createElement('button');b.type='button';b.className='lvl';
     const s=(saved[L.id]&&saved[L.id].s)||0;
     b.innerHTML=nr+'<span>'+'★'.repeat(s)+'☆'.repeat(3-s)+'</span>';
@@ -585,11 +637,13 @@ function buildLevelBar(){
     if(i===cur&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=b.offsetLeft-bar.offsetLeft-bar.clientWidth/2+30;
   });
 }
-function label(i){const L=LEVELS[i],n=LEVELS.slice(0,i+1).filter(l=>!!l.adv===!!L.adv).length;return (L.adv?'Äventyr ':'Bana ')+n+': '+L.name;}
-function firstLevel(adv){let f=-1;for(let i=0;i<LEVELS.length;i++){if(!!LEVELS[i].adv!==adv)continue;if(f<0)f=i;if(!(saved[LEVELS[i].id]&&saved[LEVELS[i].id].s>0))return i;}return f;}
+function grupp(L){return L.grupp||(L.adv?'aventyr':'klassisk');}
+function label(i){const L=LEVELS[i],g=grupp(L),n=LEVELS.slice(0,i+1).filter(l=>grupp(l)===g).length;return {himmel:'Flygande öar ',aventyr:'Äventyr ',klassisk:'Bana '}[g]+n+': '+L.name;}
+function firstLevel(adv){let f=-1;for(let i=0;i<LEVELS.length;i++){if(grupp(LEVELS[i])!==adv)continue;if(f<0)f=i;if(!(saved[LEVELS[i].id]&&saved[LEVELS[i].id].s>0))return i;}return f;}
 function fmt(ms){const s=ms/1000,m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(1).padStart(4,'0');}
 function loadLevel(i){
   cur=i;const L=LEVELS[i];
+  try{localStorage.setItem('hojhoppet-senast',L.id);}catch(e){}
   $('pad').classList.toggle('adv',!!L.adv);$('toflag').hidden=!L.adv;$('advkeys').hidden=!L.adv;
   $('lvlname').textContent=label(i);
   $('rtitle').textContent=label(i);
@@ -631,6 +685,8 @@ function events(){
     else if(e==='key'){tone(988,.12,'triangle',.08);tone(1319,.22,'triangle',.08,.1);
       const n=T.keys.filter(k=>!k.got).length;say(n?'Nyckel! '+n+' kvar':'Målet är öppet!');}
     else if(e==='knak')noise(.25,.1);
+    else if(e==='kanon'){noise(.45,.3);tone(90,.35,'square',.09);}
+    else if(e==='vind')noise(.8,.05);
     else if(e==='boost'){tone(300,.12,'sawtooth',.04);tone(600,.2,'sawtooth',.04,.08);}
     else if(e==='cp'){flash=1.2;tone(880,.12,'sine',.07);tone(1320,.18,'sine',.06,.1);}
   }
@@ -653,10 +709,10 @@ function finish(){
   if(s<3)t+=' Klara '+fmt((s===1?L.par*1.35:L.par)*1000)+' för '+(s+1)+' stjärnor.';
   $('wtext').textContent=t;
   $('wt').textContent=s===3?'Superåkt!':s===2?'Bra kört!':'I mål!';
-  $('wnext').hidden=cur>=LEVELS.length-1;
+  const sist=cur>=LEVELS.length-1||grupp(LEVELS[cur+1])!==grupp(L);$('wnext').hidden=sist;
   $('win').hidden=false;buildLevelBar();
   [523,659,784,1047].forEach((f,k)=>tone(f,.18,'triangle',.08,k*.11));
-  setTimeout(()=>{try{$(cur<LEVELS.length-1?'wnext':'wagain').focus({preventScroll:true});}catch(e){}},50);
+  setTimeout(()=>{try{$(sist?'wagain':'wnext').focus({preventScroll:true});}catch(e){}},50);
 }
 
 /* ---------- Spelslinga ---------- */
@@ -700,7 +756,8 @@ function hillsLayer(off,par,base,amp,col,z){
 }
 function draw(dt){
   if(!W)resize();
-  const z=Math.max(.4,Math.min(1.25,Hh/500,W/650)); // zoom: hur många pixlar per världsenhet (lite utzoomat så att man ser långa hopp)
+  let z=Math.max(.4,Math.min(1.25,Hh/500,W/650)); // zoom: hur många pixlar per världsenhet (lite utzoomat så att man ser långa hopp)
+  if(LEVELS[cur].grupp==='himmel')z*=.86; // se mer av luften och öarna
   // kamera
   const [R,F]=bike.p,mx=(R.x+F.x)/2,my=(R.y+F.y)/2,v=bikeVel(bike);
   const tx=mx+Math.max(-60,Math.min(170,v.x*.35))+W*.08/z*bike.dir,ty=my-40;
@@ -808,6 +865,13 @@ function drawThings(x0,x1){
     ctx.fillStyle='#ff4fa0';ctx.fillRect(o.x1,o.y-3,o.x2-o.x1,8);
     ctx.strokeStyle='#ff4fa0';ctx.lineWidth=8;ctx.beginPath();const n=4,w=(o.x2-o.x1)/n,ph=(now/500)%1;
     for(let i=0;i<n;i++){const c=o.d>0?o.x1+w*(i+ph):o.x2-w*(i+ph);ctx.globalAlpha=1;ctx.moveTo(c-8*o.d,o.y-52);ctx.lineTo(c+8*o.d,o.y-38);ctx.lineTo(c-8*o.d,o.y-24);}ctx.globalAlpha=.75;ctx.stroke();ctx.globalAlpha=1;}
+  for(const o of T.vindar){if(o.x2<x0||o.x1>x1)continue; // fläkt med vindstrimmor
+    const w=o.x2-o.x1,h=o.y2-o.y1,m=(o.x1+o.x2)/2;
+    const g=ctx.createLinearGradient(0,o.y2,0,o.y1);g.addColorStop(0,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(o.x1,o.y1,w,h);
+    ctx.strokeStyle='rgba(47,155,255,.6)';ctx.lineWidth=5;ctx.beginPath();
+    for(let i=0;i<9;i++){const x=o.x1+w*(i+.5)/9,y=o.y2-((now*.35+i*137)%h);if(y-34>o.y1){ctx.moveTo(x,y);ctx.lineTo(x,y-34);ctx.moveTo(x-7,y-26);ctx.lineTo(x,y-34);ctx.lineTo(x+7,y-26);}}ctx.stroke();
+    ctx.fillStyle='#8fa6b5';ctx.strokeStyle='#12324a';ctx.lineWidth=4;ctx.beginPath();ctx.rect(o.x1+10,o.y2+14,w-20,22);ctx.fill();ctx.stroke();
+    for(const c of [m-w*.25,m+w*.25]){const b=Math.cos(now/60)*w*.2;ctx.strokeStyle='#ff7a3d';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(c-b,o.y2+6);ctx.lineTo(c+b,o.y2+6);ctx.stroke();ctx.fillStyle='#12324a';ctx.beginPath();ctx.arc(c,o.y2+7,7,0,7);ctx.fill();}}
   for(const l of T.loops){if(l.x+l.r<x0||l.x-l.r>x1)continue; // loop
     ctx.strokeStyle='#12324a';ctx.lineWidth=17;ctx.beginPath();ctx.arc(l.x,l.y,l.r+7,0,7);ctx.stroke();
     ctx.strokeStyle='#ffc21a';ctx.lineWidth=11;ctx.stroke();
@@ -816,7 +880,18 @@ function drawThings(x0,x1){
     const yOf=x=>{let i=0;while(i<A.length-2&&x>A[i+1].x)i++;const q=A[i],w=A[i+1];return q.y+(w.y-q.y)*(x-q.x)/(w.x-q.x);};
     const line=()=>{ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+p.off+7):ctx.moveTo(q.x,q.y+p.off+7));};
     ctx.lineCap='butt';
-    if(p.k==='plat'){
+    if(p.k==='o'||p.k==='flyg'){ // flygande ö: gräs ovanpå och klippa som smalnar av nedåt
+      const w=e.x-a.x,d=Math.min(150,40+w*.12),o=p.off,n=Math.max(4,Math.round(w/90));
+      ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+o):ctx.moveTo(q.x,q.y+o));
+      for(let i=n;i>=0;i--){const t=i/n,k=Math.pow(Math.sin(Math.PI*(.06+.88*t)),.7);ctx.lineTo(a.x+w*(.03+.94*t),yOf(a.x+w*t)+o+12+d*k*(i%2?1:.72));}
+      ctx.closePath();ctx.fillStyle='#b77a45';ctx.fill();ctx.strokeStyle='#7a4a1e';ctx.lineWidth=4;ctx.lineJoin='round';ctx.stroke();
+      ctx.fillStyle='#9a6335';for(let i=1;i<n;i++){const x=a.x+w*i/n;ctx.beginPath();ctx.ellipse(x,yOf(x)+o+24+(i%3)*7,13,7,.2,0,7);ctx.fill();}
+      ctx.lineCap='round';ctx.beginPath();A.forEach((q,i)=>i?ctx.lineTo(q.x,q.y+o+3):ctx.moveTo(q.x,q.y+o+3));
+      ctx.strokeStyle='#3f9a3a';ctx.lineWidth=11;ctx.stroke();ctx.strokeStyle='#6ccf5b';ctx.lineWidth=6;ctx.stroke();
+      if(p.k==='flyg')for(const x of [a.x-2,e.x+2]){const b=Math.cos(now/45)*26; // propellrar visar att ön rör sig
+        ctx.strokeStyle='#4b5d6b';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,a.y+o+8);ctx.lineTo(x,a.y+o+40);ctx.stroke();
+        ctx.strokeStyle='#ff7a3d';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-b,a.y+o+42);ctx.lineTo(x+b,a.y+o+42);ctx.stroke();}
+    }else if(p.k==='plat'){
       posts(a.x,e.x,0,yOf);
       line();ctx.strokeStyle='#7a4a1e';ctx.lineWidth=17;ctx.stroke();ctx.strokeStyle='#e0a458';ctx.lineWidth=12;ctx.stroke();
       ctx.strokeStyle='#7a4a1e';ctx.lineWidth=12;ctx.setLineDash([2.5,38]);ctx.stroke();ctx.setLineDash([]);
@@ -832,9 +907,13 @@ function drawThings(x0,x1){
     }
     ctx.lineCap='round';}
   for(const t of T.tramps){if(t.x2<x0||t.x1>x1)continue; // studsmatta
+    if(t.moln){const w=t.x2-t.x1,c=(t.x1+t.x2)/2,d=Math.sin(t.sq*Math.PI)*14; // moln
+      for(const [col,k] of [['#7fb2d6',5],['#ffffff',0]]){ctx.fillStyle=col;ctx.beginPath();
+        for(const [u,v,rx,ry] of [[0,16,.5,20],[-.3,22,.2,24],[.3,22,.2,24],[-.1,34,.26,24],[.16,34,.24,22]]){ctx.moveTo(c+u*w,t.y+v+d);ctx.ellipse(c+u*w,t.y+v+d,rx*w+k,Math.max(6,ry-d*.5)+k,0,0,7);}ctx.fill();}
+      ctx.strokeStyle='#2f9bff';ctx.lineWidth=4;ctx.beginPath();for(const u of [-.25,0,.25]){const x=c+u*w;ctx.moveTo(x-10,t.y+24+d);ctx.lineTo(x,t.y+13+d);ctx.lineTo(x+10,t.y+24+d);}ctx.stroke();continue;}
     const w=t.x2-t.x1,d=Math.sin(t.sq*Math.PI)*12,g=groundY(T,(t.x1+t.x2)/2),leg=Math.min(g,t.y+34);
     if(g-t.y>40&&g<T.maxY){ctx.strokeStyle='rgba(18,50,74,.35)';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(t.x1+w/2,t.y+30);ctx.lineTo(t.x1+w/2,g);ctx.stroke();}
-    else if(g>=T.maxY){ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#12324a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(t.x1+w/2,56+0,w*.42,13,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#4b5d6b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(t.x1+w/2,t.y+8);ctx.lineTo(t.x1+w/2,46);ctx.stroke();}
+    else if(g>=T.maxY){ctx.fillStyle='#ff7a3d';ctx.strokeStyle='#12324a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(t.x1+w/2,56,w*.42,13,0,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#4b5d6b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(t.x1+w/2,t.y+8);ctx.lineTo(t.x1+w/2,46);ctx.stroke();}
     ctx.strokeStyle='#12324a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(t.x1+8,t.y+3);ctx.lineTo(t.x1+2,leg);ctx.moveTo(t.x2-8,t.y+3);ctx.lineTo(t.x2-2,leg);ctx.stroke();
     ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(t.x1,t.y+3);ctx.quadraticCurveTo(t.x1+w/2,t.y+3+d*2,t.x2,t.y+3);ctx.stroke();
     ctx.strokeStyle='#2f9bff';ctx.lineWidth=5;ctx.stroke();}
@@ -843,6 +922,11 @@ function drawThings(x0,x1){
     ctx.fillStyle='#ff5a7a';ctx.strokeStyle='#12324a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,o.r-1,0,7);ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(-o.r,-o.r*.2,o.r*2,o.r*.4);ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(-o.r*.35,-o.r*.55,o.r*.28,o.r*.16,-.6,0,7);ctx.fill();ctx.restore();
     ctx.beginPath();ctx.arc(0,0,o.r-1,0,7);ctx.stroke();ctx.restore();}
+  for(const o of T.kanoner){if(o.x<x0-80||o.x>x1+80)continue; // kanon
+    const D=Math.sign(o.vx),k=1+Math.sin(o.sq*Math.PI)*.18;ctx.save();ctx.translate(o.x,o.y-22);ctx.scale(D,1);ctx.rotate(-Math.atan2(o.vy,Math.abs(o.vx)));ctx.scale(k,1);
+    ctx.fillStyle='#3d5568';ctx.strokeStyle='#12324a';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-34,-30);ctx.lineTo(92,-36);ctx.lineTo(92,36);ctx.lineTo(-34,30);ctx.arc(-34,0,30,Math.PI/2,-Math.PI/2);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#ff7a3d';ctx.beginPath();ctx.rect(80,-41,16,82);ctx.fill();ctx.stroke();ctx.fillStyle='#ffc21a';ctx.beginPath();ctx.moveTo(30,-14);ctx.lineTo(56,0);ctx.lineTo(30,14);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.fillStyle='#7a4a1e';ctx.strokeStyle='#12324a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(o.x,o.y-14,15,0,7);ctx.fill();ctx.stroke();}
   for(const o of T.stops){if(o.x<x0||o.x>x1)continue; // däckstapel
     for(let y=o.y2-7;y>o.y1;y-=14){ctx.fillStyle='#233847';ctx.strokeStyle='#4b5d6b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(o.x,y,13,7,0,0,7);ctx.fill();ctx.stroke();}}
   T.flags.forEach((f,i)=>{if(f.x<x0||f.x>x1)return;
@@ -975,8 +1059,10 @@ sp.onclick=function(){
 };
 try{if(window.Spelhornan&&typeof Spelhornan.knapp==='function')Spelhornan.knapp($('tools'));}catch(e){}
 
-// hojhoppet.html#aventyr öppnar äventyrsbanorna direkt
-const first=firstLevel(location.hash==='#aventyr');
+// Börja där man var senast, annars på de flygande öarna. hojhoppet.html#oar och #aventyr öppnar en samling direkt.
+let first=-1;
+if(location.hash==='#oar')first=firstLevel('himmel');else if(location.hash==='#aventyr')first=firstLevel('aventyr');
+else{try{const id=localStorage.getItem('hojhoppet-senast');first=LEVELS.findIndex(l=>l.id===id);}catch(e){}if(first<0)first=firstLevel('himmel');}
 resize();loadLevel(first);
 requestAnimationFrame(t=>{last=t;tick(t);});
 })();
