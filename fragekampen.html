@@ -204,6 +204,7 @@ function deltagare(rum,tv){
 }
 
 /* ================= QUIZLEDARE ================= */
+const KOD='lussekatt-1224'; // låser bara upp quiz.js så att facit inte står i klartext, inget skydd
 async function lasUpp(kod){
   const f=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)), Q=window.FRAGEKAMPEN;
   const bas=await crypto.subtle.importKey('raw',new TextEncoder().encode(kod.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
@@ -213,11 +214,10 @@ async function lasUpp(kod){
 function admin(){
   let quiz=[], G=null, K=null, sett={}, sEl=null;
   const spara=()=>minne.spara('match',G);
-  /* --- inloggning --- */
-  async function prova(kod,tyst){ try{ const inb=await lasUpp(kod); minne.spara('kod',kod); const egna=minne.las('quiz')||[]; quiz=[...inb.filter(q=>!egna.some(e=>e.id===q.id)),...egna];
+  /* --- start: ingen inloggning, alla med adressen #admin kan leda --- */
+  async function start(){ try{ const inb=await lasUpp(KOD); const egna=minne.las('quiz')||[]; quiz=[...inb.filter(q=>!egna.some(e=>e.id===q.id)),...egna];
       G=minne.las('match'); if(G){ oppna(); } else meny(); }
-    catch{ if(tyst) logga(); else $('.felt').textContent='Fel kod. Försök igen.'; } }
-  function logga(){ M.innerHTML='<h2>Quizledare</h2><form class="kort" data-sub="kod"><label for="kod" style="margin-top:0">Ledarkod</label><input id="kod" type="password" autocomplete="off" autocapitalize="none" required><p class="felt" role="alert"></p><button class="b hu">Öppna</button></form>'; handling={kod(){ prova($('#kod').value); }}; }
+    catch(e){ console.error(e); M.innerHTML='<h2>Quizlistan kunde inte öppnas</h2><p>Ladda om sidan och försök igen.</p>'; } }
   /* --- välj quiz --- */
   function meny(){
     M.innerHTML='<h2>Välj quiz</h2>'+quiz.map((q,i)=>`<section class="kort"><h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
@@ -311,7 +311,7 @@ function admin(){
     if(G.p==='lobby') qr($('.qr'),lankTill(G.rum));
     if(G.p==='q') ritaTid(G.lim-(Date.now()-G.t0),G.lim);
   }
-  const kod=minne.las('kod'); if(kod) prova(kod,true); else logga();
+  start();
 }
 
 /* ================= START ================= */
