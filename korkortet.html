@@ -34,6 +34,7 @@ h1{font-size:2rem; font-weight:700; margin:0; line-height:1.2}
 h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
 .tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
 .small-btn{min-height:44px; padding:6px 14px; border-radius:12px; border:3px solid var(--edge); background:var(--card); font-size:1rem; font-weight:600; box-shadow:0 3px 0 var(--shadow)}
+#las{white-space:nowrap; flex:none}
 .small-btn[aria-pressed="true"]{background:var(--las)}
 .small-btn:active,.big:active,.omr:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow)}
 .small-btn:disabled{opacity:.45; cursor:default}
@@ -159,6 +160,7 @@ h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
       <div class="matare" aria-hidden="true"><i id="kanbar"></i></div>
       <div class="rad" style="margin-top:12px">
         <button class="big" id="ova-alla" type="button">Öva på alla områden</button>
+        <button class="small-btn" id="ova-klurig" type="button">🧩 Kluriga frågor</button>
         <button class="small-btn" id="ova-fel" type="button"></button>
       </div>
       <div class="omraden" id="omraden"></div>
@@ -321,7 +323,7 @@ function hem(){tystna();clearInterval(klockId);S=null;$('over').hidden=true;rita
 /* ---------- öva ---------- */
 let S=null, klockId=0;
 function ova(val){
-  const l=val==='alla'?FRAGOR:val==='fel'?felLista():FRAGOR.filter(f=>f.omr===val);
+  const l=val==='alla'?FRAGOR:val==='fel'?felLista():val==='klurig'?FRAGOR.filter(f=>f.klurig):FRAGOR.filter(f=>f.omr===val);
   // Först det man inte kan, sedan repetition av resten.
   let ko=blanda(l.filter(f=>saved.svar[f.id]!==1));
   if(!ko.length)ko=blanda(l);
@@ -339,11 +341,11 @@ function visaOva(){
 function visaFraga(){
   tystna();
   const f=S.nu, o=OMRADEN.find(x=>x.id===f.omr);
-  $('etikett').textContent=o.ikon+' '+o.namn;
+  $('etikett').textContent=o.ikon+' '+o.namn+(S.lage==='ova'&&f.klurig?' · 🧩 Klurig':'');
   $('q').textContent=f.q;
   const b=f.bild&&BILDER.hamta(f.bild);
   $('bild').hidden=!b;$('bild').innerHTML=b?b.svg:'';
-  if(b){$('bild').setAttribute('aria-label',b.syn);$('bild').classList.toggle('scen',/viewBox="0 0 220 220"/.test(b.svg.slice(0,60)));}
+  if(b){$('bild').setAttribute('aria-label',b.syn);$('bild').classList.toggle('scen',!/viewBox="0 0 100 /.test(b.svg.slice(0,60)));}
   const a=$('alts');a.innerHTML='';
   S.alt.forEach((x,i)=>{
     const rad=document.createElement('div');rad.className='altrad';
@@ -398,7 +400,11 @@ function klarOva(){
 /* ---------- provet ---------- */
 function nyttProv(){
   let l=[];
-  for(const o of OMRADEN)l=l.concat(blanda(FRAGOR.filter(f=>f.omr===o.id)).slice(0,o.prov));
+  for(const o of OMRADEN){
+    // Ungefär hälften kluriga frågor i varje område, så långt de räcker.
+    const alla=blanda(FRAGOR.filter(f=>f.omr===o.id)), k=alla.filter(f=>f.klurig).slice(0,Math.round(o.prov/2));
+    l=l.concat(k,alla.filter(f=>!f.klurig).slice(0,o.prov-k.length));
+  }
   l=blanda(l);
   const utan=new Set(blanda(l.map(f=>f.id)).slice(0,PROV.antal-PROV.raknas));
   saved.prov={slut:Date.now()+PROV.minuter*60000,i:0,l:l.map(f=>({id:f.id,ord:blanda([0,1,2,3]),svar:null,flagga:false,test:utan.has(f.id)}))};
@@ -511,6 +517,7 @@ $('avsluta').onclick=()=>{
 $('starta-prov').onclick=startaProv;
 $('ova-alla').onclick=()=>ova('alla');
 $('ova-fel').onclick=()=>ova('fel');
+$('ova-klurig').onclick=()=>ova('klurig');
 $('hem').onclick=hem;
 $('las').onclick=()=>{if(laserNu)tystna();else lasFraga();};
 function ritaVal(){$('auto').setAttribute('aria-pressed',String(saved.auto));$('fart').setAttribute('aria-pressed',String(saved.lugn));}
