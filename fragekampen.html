@@ -74,7 +74,7 @@ button.alt:active{transform:translateY(3px);box-shadow:none}
 .namn li{background:#dff1ff;color:var(--ink);border-radius:99px;padding:4px 14px;font-weight:600;overflow-wrap:anywhere}
 .namn li.klar{background:#bdf0d1}.namn li.borta{opacity:.5}
 .namn button{font:inherit;border:0;background:none;color:var(--fel);min-width:34px;min-height:34px;margin:-2px -10px -2px 2px;cursor:pointer}
-.rum{font-size:3rem;font-weight:700;letter-spacing:.12em;line-height:1}
+.rum{font-size:2.2rem;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
 .inb{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:center}
 .qr svg,.qr img{display:block;width:100%;height:auto;border-radius:8px}
 .lank{font-size:.95rem;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
@@ -86,7 +86,7 @@ button.alt:active{transform:translateY(3px);box-shadow:none}
 body.tv main,body.tv header{max-width:1240px}
 body.tv h2{font-size:clamp(2rem,4.6vw,4rem)} body.tv .alt{font-size:clamp(1.3rem,2.6vw,2.2rem)}
 body.tv .inb{grid-template-columns:minmax(0,1fr) minmax(150px,320px)}
-@media(max-width:420px){.inb{grid-template-columns:minmax(0,1fr) 118px}.rum{font-size:2.4rem}}
+@media(max-width:420px){.inb{grid-template-columns:minmax(0,1fr) 118px}.rum{font-size:1.8rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -101,8 +101,9 @@ body.tv .inb{grid-template-columns:minmax(0,1fr) minmax(150px,320px)}
    Quizledarens enhet är domare: den har frågorna, tar emot svaren och räknar poängen.
    Deltagarna får bara frågan, aldrig facit innan tiden är ute.
    Meddelandena går via Supabase Realtime (Broadcast). Inget sparas i databasen.
-   Adresser:  fragekampen.html (deltagare, skriv namn)   #admin (ledare)   ?tv=1 (storbild) */
-const RUM='HUVUDRUM'; // alla på sidan är i samma tävling
+   Adresser:  fragekampen.html (deltagare)   ?id=mormor (direkt till en tävling)   #admin (ledare)   ?id=mormor&tv=1 (storbild) */
+// Tävlings-id: ledaren hittar på det. Stora bokstäver, mellanslag och prickar spelar ingen roll.
+const idNyckel=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'').slice(0,20);
 const SB_URL='https://gvnrrkdjcurcbjgbbfoo.supabase.co', SB_KEY='sb_publishable_k-NYbOre-x20RYiJ73hm2A_3oYRgkAf'; // publik nyckel
 const TECKEN=['1','X','2'], $=s=>document.querySelector(s), M=$('#m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -148,8 +149,8 @@ function ritaTid(kvar,lim){ const t=$('.tid'); if(!t) return; t.querySelector('s
 function listaHtml(top,jag){ let ut='<ol class="lista">'; top.forEach(r=>{ const d=r.fr?r.fr-r.pl:0;
   ut+=`<li class="${r.id===jag?'jag':''}"><span class="pl">${r.pl}</span><span class="nm">${esc(r.n)}<small>${r.ok} rätt på ${sek(r.ms)}${d>0?` <b class="upp">▲ ${d}</b>`:d<0?` <b class="ner">▼ ${-d}</b>`:''}</small></span><span class="po">${r.p}</span></li>`; }); return ut+'</ol>'; }
 function pallHtml(top){ const p=(r,k)=>r?`<span class="p${k}"><strong>${esc(r.n)}</strong><div>${r.pl}</div></span>`:'<span></span>'; return '<div class="pall">'+p(top[1],2)+p(top[0],1)+p(top[2],3)+'</div>'; }
-const lankTill=(rum,tv)=>location.origin+location.pathname.replace(/index\.html$/,'')+(tv?'?tv=1':'');
-const kortLank=()=>lankTill().replace(/^https?:\/\//,'').replace(/\/$/,'');
+const lankTill=(rum,tv)=>location.origin+location.pathname.replace(/index\.html$/,'')+'?id='+encodeURIComponent(idNyckel(rum))+(tv?'&tv=1':'');
+const kortLank=()=>lankTill('').replace(/\?.*/,'').replace(/^https?:\/\//,'').replace(/\/$/,'');
 function qr(el,text){ if(!el) return; const g=()=>{ try{ const q=qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true}); }catch{} };
   if(window.qrcode) return g(); const s=document.createElement('script'); s.src='fragekampen-qr.js'; s.onload=g; document.head.append(s); }
 
@@ -183,10 +184,10 @@ function deltagare(rum,tv){
     const bara=tv&&vy.split('|').slice(0,-1).join('|')===ny.split('|').slice(0,-1).join('|')&&$('#antal'); vy=ny;
     if(bara){ bara.textContent=s.klar.length+' av '+s.vilka.length+' har svarat'; return; }
     if(!tv&&!namn){
-      M.innerHTML=`<h2>Skriv ditt namn för att vara med</h2><form class="kort" data-sub="in"><label for="fnamn" style="margin-top:0">Ditt namn</label><input id="fnamn" maxlength="16" autocomplete="nickname" required value="${esc(minne.las('namn')||'')}"><p class="felt" role="alert">${esc(felText)}</p><button class="b hu">Logga in</button></form><p class="dov">Svara 1, X eller 2 så snabbt du kan. <a href="#admin" style="color:#fff;display:inline-block;padding:10px 0">Jag är quizledare</a></p>`; return; }
-    if(!s){ M.innerHTML=`<h2>${tv?'Storbilden':'Hej '+esc(namn)+'!'}</h2><p class="dom">Tävlingen har inte öppnat än. Sidan startar av sig själv när quizledaren är redo.</p>${tv?'':'<button class="b liten" data-act="byt">Byt namn</button>'}`; return; }
+      M.innerHTML=`<h2>Skriv ditt namn för att vara med</h2><p class="dov">Tävling: <b>${esc(rum)}</b></p><form class="kort" data-sub="in"><label for="fnamn" style="margin-top:0">Ditt namn</label><input id="fnamn" maxlength="16" autocomplete="nickname" required value="${esc(minne.las('namn')||'')}"><p class="felt" role="alert">${esc(felText)}</p><button class="b hu">Logga in</button></form><p class="dov">Svara 1, X eller 2 så snabbt du kan. <a href="#admin" style="color:#fff;display:inline-block;padding:10px 0">Jag är quizledare</a></p>`; return; }
+    if(!s){ M.innerHTML=`<h2>${tv?'Storbilden':'Hej '+esc(namn)+'!'}</h2><p class="dom">Tävlingen <b>${esc(rum)}</b> har inte öppnat än. Sidan startar av sig själv när quizledaren är redo.</p><div class="rad">${tv?'':'<button class="b liten" data-act="byt">Byt namn</button>'}<button class="b liten" data-act="bytid">Byt tävlings-id</button></div>`; return; }
     const fraga=`<p class="dov" style="color:#cfe2f1;margin-bottom:6px">Fråga ${s.i+1} av ${s.n}</p><h2>${esc(s.q)}</h2>`;
-    if(s.p==='lobby') M.innerHTML=`<h2>${esc(s.tt)}</h2>${tv?`<div class="kort inb"><div><h3>Var med: skanna koden</h3><p class="lank" style="font-size:1.5rem;font-weight:600">${esc(kortLank())}</p></div><div class="qr"></div></div>`:`<p class="dom bra">Du är med, ${esc(namn)}! Vänta på första frågan.</p>`}<h3>${s.vilka.length} med i tävlingen</h3><ul class="namn">${s.vilka.map(v=>`<li>${esc(v[1])}</li>`).join('')}</ul>${tv?'':`<p class="dov">Svara 1, X eller 2. Rätt svar ger 500 poäng plus upp till 500 till ju snabbare du är.</p><button class="b liten" data-act="byt">Byt namn</button>`}`;
+    if(s.p==='lobby') M.innerHTML=`<h2>${esc(s.tt)}</h2>${tv?`<div class="kort inb"><div><h3>Var med: skanna koden</h3><p>eller gå till <span class="lank">${esc(kortLank())}</span> och skriv tävlings-id</p><p class="rum">${esc(s.id||rum)}</p></div><div class="qr"></div></div>`:`<p class="dom bra">Du är med, ${esc(namn)}! Vänta på första frågan.</p>`}<h3>${s.vilka.length} med i tävlingen</h3><ul class="namn">${s.vilka.map(v=>`<li>${esc(v[1])}</li>`).join('')}</ul>${tv?'':`<p class="dov">Svara 1, X eller 2. Rätt svar ger 500 poäng plus upp till 500 till ju snabbare du är.</p><button class="b liten" data-act="byt">Byt namn</button>`}`;
     if(s.p==='q'){ const v=mitt?.k===s.k?mitt.v:-1;
       M.innerHTML=fraga+tidHtml+altHtml(s.a,j=>v<0?(ute&&!tv?'dampad':''):j===v?'vald':'dampad',j=>j===v?'Ditt svar':'',!tv&&v<0&&!ute)+(tv?`<p class="dom" id="antal">${s.klar.length} av ${s.vilka.length} har svarat</p>`:v>=0?`<p class="dom">Svaret är inskickat efter ${sek(mitt.ms)}.</p>`:ute?'<p class="dom">Tiden är ute.</p>':''); }
     if(s.p==='facit'){ const r=s.res?.[id], v=r?r[0]:-1;
@@ -197,6 +198,7 @@ function deltagare(rum,tv){
     scrollTo(0,0);
   }
   handling={ in(){ const n=$('#fnamn').value.replace(/\s+/g,' ').trim().slice(0,16); if(!n) return; namn=n; felText=''; minne.spara('namn',n); minne.spara('rum',rum); hej(); rita(); vaken(); },
+    bytid(){ location.href=location.pathname+(tv?'?tv=1':''); },
     byt(){ namn=''; felText=''; rita(); $('#fnamn').focus(); },
     svara(b){ if(!S||S.p!=='q'||mitt?.k===S.k||kvar()<=0) return; mitt={id,n:namn,k:S.k,v:+b.dataset.v,ms:Math.max(0,Date.now()-start)}; minne.spara('mitt',mitt); k.sand('svar',mitt); rita(); } };
   setInterval(()=>{ if(S?.p==='q'){ ritaTid(kvar(),S.lim); if(kvar()<=0) rita(); } },100);
@@ -212,16 +214,16 @@ async function lasUpp(kod){
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f(Q.iv)},nyckel,f(Q.data))));
 }
 function admin(){
-  let quiz=[], G=null, K=null, sett={}, sEl=null;
+  let quiz=[], krock=0, G=null, K=null, sett={}, sEl=null;
   const spara=()=>minne.spara('match',G);
   /* --- start: ingen inloggning, alla med adressen #admin kan leda --- */
   async function start(){ try{ const inb=await lasUpp(KOD); const egna=minne.las('quiz')||[]; quiz=[...inb.filter(q=>!egna.some(e=>e.id===q.id)),...egna];
-      G=minne.las('match'); if(G){ oppna(); } else meny(); }
+      G=minne.las('match'); if(G){ G.rum=idNyckel(G.rum); oppna(); } else meny(); }
     catch(e){ console.error(e); M.innerHTML='<h2>Quizlistan kunde inte öppnas</h2><p>Ladda om sidan och försök igen.</p>'; } }
   /* --- välj quiz --- */
   function meny(){
-    M.innerHTML='<h2>Välj quiz</h2>'+quiz.map((q,i)=>`<section class="kort"><h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
-    handling={ starta(b){ const q=quiz[b.dataset.i]; G={g:nyttId(),rum:RUM,quiz:JSON.parse(JSON.stringify(q)),lim:$('#t'+b.dataset.i).value*1000,p:'lobby',i:-1,forsok:0,t0:0,folk:{},ut:[],hist:[],forra:{}}; spara(); oppna(); },
+    M.innerHTML=`<section class="kort"><label for="tid" style="margin-top:0">Hitta på ett tävlings-id</label><input id="tid" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="till exempel mormor" value="${esc(minne.las('tid')||'')}"><p class="felt" role="alert"></p><p class="dov" style="margin:0">Deltagarna skriver samma id för att komma till din tävling.</p></section><h2>Välj quiz</h2>`+quiz.map((q,i)=>`<section class="kort"><h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
+    handling={ starta(b){ const q=quiz[b.dataset.i], tid=$('#tid').value.replace(/\s+/g,' ').trim(); if(idNyckel(tid).length<2){ $('.felt').textContent='Skriv ett id med minst två bokstäver eller siffror.'; $('#tid').focus(); return; } minne.spara('tid',tid); krock=0; G={g:nyttId(),rum:idNyckel(tid),namn:tid,quiz:JSON.parse(JSON.stringify(q)),lim:$('#t'+b.dataset.i).value*1000,p:'lobby',i:-1,forsok:0,t0:0,folk:{},ut:[],hist:[],forra:{}}; spara(); oppna(); },
       andra(b){ redigera(JSON.parse(JSON.stringify(quiz[b.dataset.i]))); },
       nytt(){ redigera({id:nyttId(),titel:'',fragor:[{q:'',a:['','',''],r:0}]},true); } };
   }
@@ -249,7 +251,7 @@ function admin(){
   /* --- läget som alla får: facit följer bara med när frågan är stängd --- */
   let nej=[], sSista=0;
   function sand(){
-    const f=G.quiz.fragor[G.i], sv=G.hist[G.i]||{}, d={g:G.g,s:sSista=Math.max(Date.now(),sSista+1),p:G.p,i:G.i,n:G.quiz.fragor.length,k:fnyckel(),tt:G.quiz.titel,lim:G.lim,vilka:Object.entries(G.folk).map(([id,x])=>[id,x.n]),nej,ut:G.ut};
+    const f=G.quiz.fragor[G.i], sv=G.hist[G.i]||{}, d={g:G.g,id:G.namn||G.rum,s:sSista=Math.max(Date.now(),sSista+1),p:G.p,i:G.i,n:G.quiz.fragor.length,k:fnyckel(),tt:G.quiz.titel,lim:G.lim,vilka:Object.entries(G.folk).map(([id,x])=>[id,x.n]),nej,ut:G.ut};
     if(G.p==='q') Object.assign(d,{q:f.q,a:f.a,el:Date.now()-G.t0,klar:Object.keys(sv)});
     if(G.p==='facit') Object.assign(d,{q:f.q,a:f.a,r:f.r,ant:antal(),res:Object.fromEntries(Object.entries(sv).map(([id,s])=>[id,[s.v,s.ms,poang(G.i,s)]]))});
     if(G.p==='topp'||G.p==='slut') d.top=G.top;
@@ -259,6 +261,7 @@ function admin(){
   const andrat=()=>{ spara(); sand(); rita(); };
   function ta(ev,d){
     if(!G||!d) return;
+    if(ev==='lage'){ if(d.g!==G.g){ krock=Date.now(); rita(); } return; }
     if(d.tv) return sand();
     const id=String(d.id||''); if(!/^[a-z0-9]{10}$/.test(id)||G.ut.includes(id)) return ev==='hej'&&sand();
     let n=String(d.n||'').replace(/\s+/g,' ').trim().slice(0,16); if(!n) return;
@@ -296,18 +299,18 @@ function admin(){
   let vyn='';
   function rita(){
     const N=G.quiz.fragor.length, f=G.quiz.fragor[G.i], nf=G.quiz.fragor[G.i+1], h=G.hist[G.i]||{}, folk=Object.entries(G.folk);
-    const nu=JSON.stringify([G.p,G.i,G.forsok,h,folk,folk.map(x=>online(x[0]))]); if(nu===vyn||(vyn&&M.querySelector('[data-saker]')&&G.p===JSON.parse(vyn)[0])) return; vyn=nu;
+    const nu=JSON.stringify([G.p,G.i,G.forsok,h,folk,folk.map(x=>online(x[0])),Date.now()-krock<12000]); if(nu===vyn||(vyn&&M.querySelector('[data-saker]')&&G.p===JSON.parse(vyn)[0])) return; vyn=nu;
     const chips=`<ul class="namn">${folk.map(([id,x])=>`<li class="${G.p==='q'&&h[id]?'klar':''} ${online(id)?'':'borta'}">${esc(x.n)}${G.p==='q'?(h[id]?' ✓':''):`<button type="button" data-act="ut" data-id="${id}" aria-label="Ta bort ${esc(x.n)}">✕</button>`}</li>`).join('')||'<li class="borta">Ingen har loggat in än</li>'}</ul>`;
     const nasta=nf?`<section class="kort"><h3>Nästa: fråga ${G.i+2} av ${N}</h3><p>${esc(nf.q)}</p><p class="facit">Rätt svar: ${TECKEN[nf.r]} ${esc(nf.a[nf.r])}</p></section>`:'';
     const steg=Math.max(2,Math.round(N/3)), dags=(G.i+1)%steg===0&&G.i+1<=N-2; // topplista ungefär två gånger under tävlingen
     const sl=(hu)=>`<button class="b ${hu?'hu':''}" data-act="slapp" style="width:100%">Släpp fråga ${G.i+2}</button>`;
     const luft='<div style="height:12px"></div>'; let u='';
-    if(G.p==='lobby') u=`<h2>${esc(G.quiz.titel)}</h2><section class="kort"><div class="inb"><div><h3>Bjud in deltagarna</h3><p class="lank">${esc(kortLank())}</p></div><div class="qr"></div></div><div class="rad">${navigator.share?'<button class="b liten" data-act="dela">Dela länken</button>':''}<button class="b liten" data-act="kopiera">Kopiera länken</button></div></section><h3>${folk.length} inloggade</h3>${chips}${sl(1)}${luft}${nasta}<p class="dov" style="color:#cfe2f1">Visa på tv eller dator: <span class="lank">${esc(lankTill(G.rum,1))}</span></p>`;
+    if(G.p==='lobby') u=`<h2>${esc(G.quiz.titel)}</h2><section class="kort"><div class="inb"><div><h3>Bjud in deltagarna</h3><p style="margin:0">Tävlings-id</p><p class="rum">${esc(G.namn||G.rum)}</p><p class="lank">${esc(kortLank())}</p></div><div class="qr"></div></div><div class="rad">${navigator.share?'<button class="b liten" data-act="dela">Dela länken</button>':''}<button class="b liten" data-act="kopiera">Kopiera länken</button></div></section><h3>${folk.length} inloggade</h3>${chips}${sl(1)}${luft}${nasta}<p class="dov" style="color:#cfe2f1">Visa på tv eller dator: <span class="lank">${esc(lankTill(G.rum,1))}</span></p>`;
     if(G.p==='q') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${tidHtml}<h3>${Object.keys(h).length} av ${folk.length} har svarat</h3>${chips}<button class="b hu" data-act="stang">Stoppa och visa rätt svar</button>${luft}${altHtml(f.a,j=>j===f.r?'ratt':'',j=>j===f.r?'Rätt svar':'')}`;
     if(G.p==='facit') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${altHtml(f.a,j=>j===f.r?'ratt':'dampad',j=>antal()[j]+' svar')}${nf?(dags?`<button class="b hu" data-act="topp">Visa topplistan</button>${luft}${sl()}`:`${sl(1)}${luft}<button class="b" data-act="topp" style="width:100%">Visa topplistan</button>`):'<button class="b hu" data-act="slut">Visa slutresultatet</button>'}${luft}${nasta}<h3>Deltagare</h3>${chips}<button class="b liten" data-act="om">Kör om frågan</button>`;
     if(G.p==='topp') u=`<h2>Ställningen efter fråga ${G.i+1}</h2>${sl(1)}${luft}${listaHtml(G.top)}${nasta}`;
     if(G.p==='slut') u=`<h2>Slutresultat</h2>${pallHtml(G.top)}${listaHtml(G.top)}`;
-    M.innerHTML=u+`<p style="margin-top:22px"><button class="b liten rod" data-act="avsluta">${G.p==='slut'?'Klar, till quizlistan':'Avbryt tävlingen'}</button></p>`;
+    M.innerHTML=(Date.now()-krock<12000?'<p class="dom trist">En annan quizledare använder samma tävlings-id. Avbryt och välj ett annat id.</p>':'')+u+`<p style="margin-top:22px"><button class="b liten rod" data-act="avsluta">${G.p==='slut'?'Klar, till quizlistan':'Avbryt tävlingen'}</button></p>`;
     if(G.p==='lobby') qr($('.qr'),lankTill(G.rum));
     if(G.p==='q') ritaTid(G.lim-(Date.now()-G.t0),G.lim);
   }
@@ -316,7 +319,15 @@ function admin(){
 
 /* ================= START ================= */
 addEventListener('hashchange',()=>location.reload());
-if(location.hash==='#admin') admin(); else deltagare(RUM,param.has('tv'));
+const rum=idNyckel(param.get('id')), tvLage=param.has('tv');
+if(location.hash==='#admin') admin();
+else if(rum.length>1) deltagare(rum,tvLage);
+else {
+  M.innerHTML=`<h2>${tvLage?'Storbild':'Logga in till tävlingen'}</h2><form class="kort" data-sub="in"><label for="fid" style="margin-top:0">Tävlings-id</label><input id="fid" maxlength="20" autocomplete="off" autocapitalize="none" required>${tvLage?'':`<label for="fnamn">Ditt namn</label><input id="fnamn" maxlength="16" autocomplete="nickname" required value="${esc(minne.las('namn')||'')}">`}<p class="felt" role="alert"></p><button class="b hu">${tvLage?'Visa':'Logga in'}</button></form>${tvLage?'':'<p class="dov">Du får tävlings-id av quizledaren. <a href="#admin" style="color:#fff;display:inline-block;padding:10px 0">Jag är quizledare</a></p>'}`;
+  handling={in(){ const i=idNyckel($('#fid').value); if(i.length<2){ $('.felt').textContent='Skriv ett id med minst två bokstäver eller siffror.'; return; }
+    if(!tvLage){ const n=$('#fnamn').value.replace(/\s+/g,' ').trim().slice(0,16); if(!n) return; minne.spara('namn',n); minne.spara('rum',i); }
+    location.search='?id='+i+(tvLage?'&tv=1':''); }};
+}
 }
 </script>
 </body>
