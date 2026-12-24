@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff1ff">
+<title>Körkortet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Körkortet: öva teorin för B-körkort och gör ett prov på 70 frågor.
+   Frågorna finns i korkortet-fragor.js, bilderna i korkortet-bilder.js. */
+:root{
+  --bg:#dff1ff; --ink:#12324a; --muted:#46647c; --card:#ffffff; --edge:#2b5d82; --line:#b3d4ec;
+  --go:#1d8a47; --accent:#ff7a3d; --gold:#ffc21a; --red:#d8452b; --shadow:rgba(18,50,74,.22);
+  --ok:#d9f5df; --bad:#ffd9cf; --las:#fff0b8;
+  --font:'Fredoka','Nunito','Trebuchet MS',system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:18px; line-height:1.4;
+  padding-block:14px 28px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+  touch-action:manipulation;
+}
+button{font-family:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--accent); outline-offset:2px}
+[hidden]{display:none !important}
+.wrap{max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:14px}
+header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px}
+h1{font-size:2rem; font-weight:700; margin:0; line-height:1.2}
+h1 small{display:block; font-size:1rem; font-weight:500; color:var(--muted)}
+.tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.small-btn{min-height:44px; padding:6px 14px; border-radius:12px; border:3px solid var(--edge); background:var(--card); font-size:1rem; font-weight:600; box-shadow:0 3px 0 var(--shadow)}
+.small-btn[aria-pressed="true"]{background:var(--las)}
+.small-btn:active,.big:active,.omr:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow)}
+.small-btn:disabled{opacity:.45; cursor:default}
+.card{background:var(--card); border:4px solid var(--edge); border-radius:22px; padding:16px 18px; box-shadow:0 5px 0 var(--shadow)}
+.card h2{margin:0 0 6px; font-size:1.5rem}
+.card p{margin:4px 0 10px}
+.big{min-height:54px; padding:8px 22px; border-radius:16px; border:3px solid #0d5a2e; background:var(--go); color:#fff; font-size:1.2rem; font-weight:700; box-shadow:0 4px 0 var(--shadow)}
+.rekord{font-weight:600; color:var(--muted)}
+.rad{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+.liten{font-size:.95rem; color:var(--muted); margin:0}
+
+/* startsidan */
+.start{display:grid; gap:14px}
+.provkort{display:flex; gap:16px; align-items:center; flex-wrap:wrap}
+.provkort .ikon{font-size:3.4rem; line-height:1}
+.provkort .txt{flex:1 1 260px}
+.matare{height:18px; border-radius:999px; border:3px solid var(--edge); background:#fff; overflow:hidden}
+.matare i{display:block; height:100%; background:var(--go)}
+.omraden{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; margin-top:10px}
+.omr{display:grid; grid-template-columns:auto 1fr; gap:2px 10px; align-items:center; text-align:left; padding:10px 12px; border-radius:16px; border:3px solid var(--edge); background:var(--card); box-shadow:0 3px 0 var(--shadow); font-size:1rem}
+.omr .i{font-size:1.9rem; grid-row:1 / span 2}
+.omr b{font-weight:600; font-size:1.08rem; line-height:1.2}
+.omr span.n{color:var(--muted); font-size:.95rem}
+.omr .matare{grid-column:1 / -1; height:10px; border-width:2px; margin-top:4px}
+
+/* frågan */
+.topp{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-weight:600}
+.topp .sp{flex:1}
+.klocka{font-variant-numeric:tabular-nums; padding:3px 12px; border-radius:999px; border:3px solid var(--edge); background:#fff}
+.klocka.rod{background:var(--bad); border-color:var(--red)}
+.fraga .huvud{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px}
+.etikett{padding:2px 10px; border-radius:999px; background:#eef6ff; border:2px solid var(--line); font-size:.9rem; font-weight:600; color:var(--muted)}
+.fraga .q{font-size:1.3rem; font-weight:500; padding:4px 8px; margin:0 -8px; border-radius:12px}
+.bild{margin:12px auto 4px; text-align:center}
+.bild svg{display:block; margin:0 auto; width:min(190px,52vw); height:auto; border-radius:14px}
+.bild.scen svg{width:min(300px,78vw)}
+.alts{display:grid; gap:10px; margin-top:14px}
+.altrad{display:grid; grid-template-columns:1fr auto; gap:6px}
+.alt{min-height:56px; padding:8px 12px; border-radius:16px; border:3px solid var(--edge); background:var(--card); font-size:1.12rem; font-weight:500; line-height:1.3; box-shadow:0 3px 0 var(--shadow); display:flex; align-items:center; gap:10px; text-align:left}
+.alt kbd{flex:none; width:30px; height:30px; display:grid; place-items:center; border-radius:8px; background:#eef6ff; border:2px solid var(--line); font:inherit; font-size:1rem; font-weight:600; color:var(--muted)}
+.hor{width:48px; border:0; background:none; font-size:1.3rem; border-radius:12px}
+.hor:hover{background:#eef6ff}
+.laser{background:var(--las) !important}
+.alt.vald{border-color:#a8480f; background:#ffe3d3}
+.alt.vald kbd{background:#a8480f; border-color:#a8480f; color:#fff}
+.alt.ratt{background:var(--ok); border-color:var(--go)}
+.alt.fel{background:var(--bad); border-color:var(--red)}
+.alt:disabled{cursor:default}
+.svar{margin-top:14px; padding:12px 14px; border-radius:16px; border:3px solid var(--go); background:var(--ok)}
+.svar.fel{border-color:var(--red); background:var(--bad)}
+.svar h3{margin:0 0 4px; font-size:1.25rem}
+.svar p{margin:0 0 10px}
+.provknappar{display:flex; flex-wrap:wrap; gap:10px; margin-top:16px}
+.provknappar .sp{flex:1}
+.rutnat{display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:6px}
+.rutnat button{min-height:44px; border-radius:10px; border:2.5px solid var(--line); background:#fff; font-size:1rem; font-weight:600; position:relative}
+.rutnat button.besvarad{background:#cfe6f8; border-color:var(--edge)}
+.rutnat button.nu{outline:3px solid var(--accent); outline-offset:1px}
+.rutnat button.flagga::after{content:'🚩'; position:absolute; top:-9px; right:-5px; font-size:.95rem}
+
+/* resultatet */
+.resultat{text-align:center}
+.resultat .stor{font-size:3.4rem; line-height:1.1}
+.resultat h2{font-size:1.9rem}
+.resultat .rad{justify-content:center}
+.delar{display:grid; gap:8px; text-align:left; margin:14px 0}
+.delar div.d{display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-weight:500}
+.delar .matare{grid-column:1 / -1; height:12px; border-width:2px}
+.gen{display:grid; gap:12px}
+.gen article{border:3px solid var(--line); border-radius:16px; padding:12px 14px}
+.gen article svg{display:block; width:96px; height:auto; border-radius:8px; margin:0 0 8px}
+.gen h3{margin:0 0 6px; font-size:1.1rem; font-weight:600}
+.gen p{margin:3px 0}
+.gen .r{color:#12693a; font-weight:600}
+.gen .f{color:#a82a13}
+
+.over{position:fixed; inset:0; display:grid; place-items:center; padding:14px; background:rgba(18,50,74,.6); z-index:50}
+.over .card{max-width:440px; width:100%}
+@media (max-width:600px){
+  body{font-size:17px}
+  h1{font-size:1.7rem}
+  .fraga .q{font-size:1.18rem}
+  .alt{font-size:1.05rem}
+  .card{padding:14px}
+  .tools{width:100%; gap:6px}
+  .tools .small-btn,.tools .sh-knapp{padding:6px 9px; font-size:.88rem; border-width:2.5px}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spelhörnan">
+<script src="pwa.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Körkortet <small>Öva på teorin för B-körkort</small></h1>
+    <div class="tools">
+      <span id="spelarplats"></span>
+      <button class="small-btn" id="auto" type="button" aria-pressed="false">🔊 Läs automatiskt</button>
+      <button class="small-btn" id="fart" type="button">Lugn röst</button>
+    </div>
+  </header>
+  <p class="liten" id="rostinfo" role="status" hidden></p>
+
+  <section class="start" id="start">
+    <div class="card provkort">
+      <div class="ikon" aria-hidden="true">🚗</div>
+      <div class="txt">
+        <h2>Gör provet</h2>
+        <p>70 frågor på 50 minuter, precis som Trafikverkets kunskapsprov. 65 frågor räknas och du behöver 52 rätt. Du får svaren när du har lämnat in.</p>
+        <p class="rekord" id="provrekord"></p>
+      </div>
+      <button class="big" id="starta-prov" type="button">Starta provet</button>
+    </div>
+    <div class="card">
+      <h2>Öva på frågorna</h2>
+      <p id="kan"></p>
+      <div class="matare" aria-hidden="true"><i id="kanbar"></i></div>
+      <div class="rad" style="margin-top:12px">
+        <button class="big" id="ova-alla" type="button">Öva på alla områden</button>
+        <button class="small-btn" id="ova-fel" type="button"></button>
+      </div>
+      <div class="omraden" id="omraden"></div>
+    </div>
+    <p class="liten">Frågorna är egna övningsfrågor, eftersom Trafikverkets riktiga provfrågor är hemliga. Reglerna är kontrollerade i december 2026. Läs också en körkortsbok, och kolla Transportstyrelsens sida om något är oklart.</p>
+  </section>
+
+  <section id="spel" hidden>
+    <div class="topp">
+      <span id="lage"></span>
+      <span class="sp"></span>
+      <span class="klocka" id="klocka" role="timer" aria-label="Tid kvar"></span>
+      <button class="small-btn" id="avsluta" type="button">Avsluta</button>
+    </div>
+    <div class="card fraga" id="fragekort" style="margin-top:12px">
+      <div class="huvud">
+        <span class="etikett" id="etikett"></span>
+        <button class="small-btn" id="las" type="button">🔊 Läs upp</button>
+      </div>
+      <div class="q" id="q"></div>
+      <div class="bild" id="bild" role="img" hidden></div>
+      <div class="alts" id="alts"></div>
+      <div class="svar" id="svar" hidden aria-live="polite">
+        <h3 id="svarrubrik"></h3>
+        <p id="svartext"></p>
+        <button class="big" id="nasta" type="button">Nästa fråga</button>
+      </div>
+      <div class="provknappar" id="provknappar" hidden>
+        <button class="small-btn" id="bak" type="button">Förra</button>
+        <button class="small-btn" id="flagga" type="button" aria-pressed="false">🚩 Markera</button>
+        <span class="sp"></span>
+        <button class="big" id="fram" type="button">Nästa</button>
+      </div>
+    </div>
+    <div class="card" id="oversikt" style="margin-top:14px" hidden>
+      <p class="rekord" id="besvarade" style="margin-top:0"></p>
+      <div class="rutnat" id="rutnat"></div>
+      <div class="rad" style="margin-top:14px"><button class="big" id="lamna" type="button">Lämna in provet</button></div>
+    </div>
+  </section>
+
+  <section id="resultat" hidden>
+    <div class="card resultat">
+      <div class="stor" id="resikon" aria-hidden="true"></div>
+      <h2 id="resrubrik" tabindex="-1"></h2>
+      <p id="restext"></p>
+      <div class="delar" id="delar"></div>
+      <div class="rad">
+        <button class="big" id="igen" type="button"></button>
+        <button class="small-btn" id="hem" type="button">Till startsidan</button>
+      </div>
+    </div>
+    <div class="card" id="genkort" style="margin-top:14px">
+      <h2>Frågor att titta på igen</h2>
+      <div class="gen" id="gen"></div>
+    </div>
+  </section>
+</div>
+
+<div class="over" id="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overrubrik">
+    <h2 id="overrubrik"></h2>
+    <p id="overtext"></p>
+    <div class="rad">
+      <button class="big" id="overja" type="button"></button>
+      <button class="small-btn" id="overnej" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<script src="korkortet-bilder.js"></script>
+<script src="korkortet-fragor.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {OMRADEN,FRAGOR,PROV}=KORKORT, BILDER=KORKORT_BILDER;
+const FRAGA=new Map(FRAGOR.map(f=>[f.id,f]));
+const BOKSTAV=['A','B','C','D'];
+const KEY='korkortet-v1';
+/* svar: {frågeid: 1 = rätt senast, 0 = fel senast}. prov: pågående prov. */
+let saved={svar:{},bast:null,auto:false,lugn:false,prov:null};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object')saved=Object.assign(saved,d);}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+function blanda(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const klock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+/* ---------- uppläsning ----------
+   Frågan och varje alternativ läses som egna delar, så att delen som läses kan lysa upp. */
+const KAN_LASA='speechSynthesis' in window;
+let lasNr=0, laserNu=false, rost=null, taligt=null;
+function hittaRost(){
+  if(!KAN_LASA)return;
+  const r=speechSynthesis.getVoices();
+  const sv=r.filter(v=>/^sv/i.test(v.lang));
+  rost=sv.find(v=>/natural|premium|enhanced|förbättrad|google/i.test(v.name))||sv[0]||null;
+  if(r.length&&!rost)visaRostinfo('Den här enheten saknar en svensk röst. Lägg till svenska under Uppläst innehåll eller Text till tal i enhetens inställningar.');
+  else if(rost)$('rostinfo').hidden=true;
+}
+function visaRostinfo(t){$('rostinfo').textContent=t;$('rostinfo').hidden=false;}
+if(KAN_LASA){hittaRost();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',hittaRost);}
+function tal(t){
+  return t.replace(/km\/h/g,'kilometer i timmen').replace(/(\d) (\d{3})(?=\D|$)/g,'$1$2').replace(/(\d) kg/g,'$1 kilo')
+    .replace(/(\d) mm/g,'$1 millimeter').replace(/(\d) cm/g,'$1 centimeter').replace(/(\d)\.(\d\d)(?!\d)/g,'$1 och $2').replace(/ABS/g,'A B S').replace(/ESC/g,'E S C');
+}
+function tystna(){
+  lasNr++;laserNu=false;taligt=null;
+  document.querySelectorAll('.laser').forEach(e=>e.classList.remove('laser'));
+  if(KAN_LASA)try{speechSynthesis.cancel();}catch(e){}
+  lasknapp();
+}
+function lasknapp(){$('las').textContent=laserNu?'⏹ Sluta läsa':'🔊 Läs upp';}
+function lasDelar(delar){
+  if(!KAN_LASA)return;
+  tystna();
+  const nr=lasNr;let i=0;laserNu=true;lasknapp();
+  const nasta=()=>{
+    if(nr!==lasNr)return;
+    document.querySelectorAll('.laser').forEach(e=>e.classList.remove('laser'));
+    if(i>=delar.length){laserNu=false;taligt=null;lasknapp();return;}
+    const d=delar[i++];
+    const u=taligt=new SpeechSynthesisUtterance(tal(d.t));
+    u.lang='sv-SE';if(rost)u.voice=rost;u.rate=saved.lugn?.75:.95;
+    if(d.el)d.el.classList.add('laser');
+    u.onend=nasta;
+    u.onerror=()=>{if(nr===lasNr)tystna();};
+    speechSynthesis.speak(u);
+  };
+  nasta();
+}
+function fragedelar(){
+  const f=S.nu, d=[{t:f.q,el:$('q')}];
+  const b=f.bild&&BILDER.hamta(f.bild);
+  if(b)d.push({t:'Bilden visar: '+b.syn,el:null});
+  S.alt.forEach((x,i)=>d.push({t:BOKSTAV[i]+'. '+x,el:document.querySelectorAll('.alt')[i]}));
+  return d;
+}
+function lasFraga(){lasDelar(fragedelar());}
+
+/* ---------- startsidan ---------- */
+function vy(id){for(const v of ['start','spel','resultat'])$(v).hidden=v!==id;window.scrollTo(0,0);}
+const kanAntal=l=>l.filter(f=>saved.svar[f.id]===1).length;
+const felLista=()=>FRAGOR.filter(f=>saved.svar[f.id]===0);
+function ritaStart(){
+  const n=kanAntal(FRAGOR), fel=felLista().length, b=saved.bast;
+  $('provrekord').textContent=b?(b.poang>=PROV.godkant?'🏆 ':'')+'Ditt bästa: '+b.poang+' av '+PROV.raknas+(b.poang>=PROV.godkant?', godkänt!':'. Du behöver '+PROV.godkant+'.'):'';
+  $('starta-prov').textContent=saved.prov?'Fortsätt provet':'Starta provet';
+  $('kan').textContent=n?'Du kan '+n+' av '+FRAGOR.length+' frågor. En fråga räknas när du svarade rätt senast.':'Gå igenom alla '+FRAGOR.length+' frågor i egen takt. Du får svaret och en förklaring direkt.';
+  $('kanbar').style.width=n/FRAGOR.length*100+'%';
+  $('ova-fel').hidden=!fel;$('ova-fel').textContent='Öva på mina fel ('+fel+')';
+  const g=$('omraden');g.innerHTML='';
+  for(const o of OMRADEN){
+    const l=FRAGOR.filter(f=>f.omr===o.id), k=kanAntal(l);
+    const e=document.createElement('button');e.type='button';e.className='omr';
+    e.innerHTML='<span class="i" aria-hidden="true">'+o.ikon+'</span><b>'+o.namn+'</b><span class="n">'+k+' av '+l.length+' frågor</span><span class="matare" aria-hidden="true"><i style="width:'+k/l.length*100+'%"></i></span>';
+    e.onclick=()=>ova(o.id);g.appendChild(e);
+  }
+}
+function hem(){tystna();clearInterval(klockId);S=null;$('over').hidden=true;ritaStart();vy('start');}
+
+/* ---------- öva ---------- */
+let S=null, klockId=0;
+function ova(val){
+  const l=val==='alla'?FRAGOR:val==='fel'?felLista():FRAGOR.filter(f=>f.omr===val);
+  // Först det man inte kan, sedan repetition av resten.
+  let ko=blanda(l.filter(f=>saved.svar[f.id]!==1));
+  if(!ko.length)ko=blanda(l);
+  if(!ko.length)return hem();
+  S={lage:'ova',val,ko,i:0,ratt:0,missade:[]};
+  $('klocka').hidden=$('provknappar').hidden=$('oversikt').hidden=true;
+  vy('spel');visaOva();
+}
+function visaOva(){
+  S.nu=S.ko[S.i];S.svarat=false;S.alt=blanda([S.nu.ratt,...S.nu.fel]);
+  $('svar').hidden=true;
+  visaFraga();
+  $('lage').textContent='Fråga '+(S.i+1)+' av '+S.ko.length+' · '+S.ratt+' rätt';
+}
+function visaFraga(){
+  tystna();
+  const f=S.nu, o=OMRADEN.find(x=>x.id===f.omr);
+  $('etikett').textContent=o.ikon+' '+o.namn;
+  $('q').textContent=f.q;
+  const b=f.bild&&BILDER.hamta(f.bild);
+  $('bild').hidden=!b;$('bild').innerHTML=b?b.svg:'';
+  if(b){$('bild').setAttribute('aria-label',b.syn);$('bild').classList.toggle('scen',/viewBox="0 0 220 220"/.test(b.svg.slice(0,60)));}
+  const a=$('alts');a.innerHTML='';
+  S.alt.forEach((x,i)=>{
+    const rad=document.createElement('div');rad.className='altrad';
+    const k=document.createElement('button');k.type='button';k.className='alt';
+    k.innerHTML='<kbd>'+BOKSTAV[i]+'</kbd><span></span>';k.lastChild.textContent=x;
+    k.onclick=()=>valj(x);rad.appendChild(k);
+    if(KAN_LASA){
+      const h=document.createElement('button');h.type='button';h.className='hor';h.textContent='🔊';
+      h.setAttribute('aria-label','Läs upp alternativ '+BOKSTAV[i]);
+      h.onclick=()=>lasDelar([{t:BOKSTAV[i]+'. '+x,el:k}]);rad.appendChild(h);
+    }
+    a.appendChild(rad);
+  });
+  if(saved.auto)lasFraga();
+}
+function valj(x){if(S.lage==='prov')valjProv(x);else svaraOva(x);}
+function svaraOva(x){
+  if(S.svarat)return;S.svarat=true;
+  const f=S.nu, ratt=x===f.ratt;
+  saved.svar[f.id]=ratt?1:0;persist();
+  if(ratt)S.ratt++;else S.missade.push({id:f.id,svar:x});
+  document.querySelectorAll('.alt').forEach((b,i)=>{b.disabled=true;if(S.alt[i]===f.ratt)b.classList.add('ratt');else if(S.alt[i]===x)b.classList.add('fel');});
+  $('svar').hidden=false;$('svar').className='svar'+(ratt?'':' fel');
+  $('svarrubrik').textContent=ratt?'✅ Rätt!':'❌ Fel svar';
+  $('svartext').textContent=(ratt?'':'Rätt svar: '+f.ratt+'. ')+f.forkl;
+  $('nasta').textContent=S.i+1<S.ko.length?'Nästa fråga':'Se resultat';
+  $('lage').textContent='Fråga '+(S.i+1)+' av '+S.ko.length+' · '+S.ratt+' rätt';
+  if(saved.auto)lasDelar([{t:(ratt?'Rätt. ':'Fel svar. ')+$('svartext').textContent,el:null}]);else tystna();
+  $('nasta').focus({preventScroll:true});$('svar').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+$('nasta').onclick=()=>{S.i++;if(S.i<S.ko.length){visaOva();window.scrollTo(0,0);}else klarOva();};
+function rapporteraKan(){
+  // Bara för den som redan valt spelare, så att frågan om topplistan inte stör övningen.
+  if(!window.Spelhornan||!Spelhornan.aktiv())return;
+  const n=kanAntal(FRAGOR);
+  if(n)Spelhornan.rapportera('korkortet','kan',{poang:n,max:FRAGOR.length,namn:'Frågor jag kan'});
+}
+function klarOva(){
+  tystna();
+  const klara=S.i, val=S.val;
+  $('resikon').textContent=S.ratt===klara?'🏆':S.ratt/klara>=.8?'⭐':'📘';
+  $('resrubrik').textContent=S.ratt+' rätt av '+klara;
+  $('restext').textContent=S.ratt===klara?'Alla rätt, snyggt!':'Frågorna du missade ligger sparade under Öva på mina fel.';
+  $('delar').innerHTML='';
+  const kvar=val==='fel'&&!felLista().length;
+  $('igen').textContent=kvar?'Öva på alla områden':'Öva mer';$('igen').onclick=()=>ova(kvar?'alla':val);
+  visaMissade(S.missade.map(m=>({f:FRAGA.get(m.id),svar:m.svar})));
+  S=null;vy('resultat');$('resrubrik').focus();
+  rapporteraKan();
+}
+
+/* ---------- provet ---------- */
+function nyttProv(){
+  let l=[];
+  for(const o of OMRADEN)l=l.concat(blanda(FRAGOR.filter(f=>f.omr===o.id)).slice(0,o.prov));
+  l=blanda(l);
+  const utan=new Set(blanda(l.map(f=>f.id)).slice(0,PROV.antal-PROV.raknas));
+  saved.prov={slut:Date.now()+PROV.minuter*60000,i:0,l:l.map(f=>({id:f.id,ord:blanda([0,1,2,3]),svar:null,flagga:false,test:utan.has(f.id)}))};
+  persist();
+}
+const altAv=p=>{const f=FRAGA.get(p.id),a=[f.ratt,...f.fel];return p.ord.map(i=>a[i]);};
+function startaProv(){
+  const p=saved.prov;
+  if(p&&!(Array.isArray(p.l)&&p.l.every(x=>FRAGA.has(x.id))))saved.prov=null;
+  if(!saved.prov)nyttProv();
+  S={lage:'prov'};
+  $('svar').hidden=true;$('klocka').hidden=$('provknappar').hidden=$('oversikt').hidden=false;
+  vy('spel');
+  clearInterval(klockId);klockId=setInterval(tick,500);
+  if(tick())visaProv(saved.prov.i);
+}
+function tick(){
+  if(!saved.prov||!S||S.lage!=='prov'){clearInterval(klockId);return false;}
+  const s=Math.max(0,Math.ceil((saved.prov.slut-Date.now())/1000));
+  $('klocka').textContent='⏱ '+klock(s);$('klocka').classList.toggle('rod',s<=300);
+  if(s<=0){rattaProv(true);return false;}
+  return true;
+}
+function visaProv(i){
+  const P=saved.prov;P.i=i;persist();
+  const p=P.l[i];
+  S.nu=FRAGA.get(p.id);S.alt=altAv(p);
+  visaFraga();
+  $('lage').textContent='Fråga '+(i+1)+' av '+P.l.length;
+  $('bak').disabled=i===0;$('fram').disabled=false;$('fram').textContent=i+1<P.l.length?'Nästa':'Lämna in';
+  ritaProv();
+}
+function ritaProv(){
+  const P=saved.prov,p=P.l[P.i];
+  document.querySelectorAll('.alt').forEach((b,i)=>{const v=p.svar===p.ord[i];b.classList.toggle('vald',v);b.setAttribute('aria-pressed',String(v));});
+  $('flagga').setAttribute('aria-pressed',String(p.flagga));
+  $('besvarade').textContent=P.l.filter(x=>x.svar!==null).length+' av '+P.l.length+' frågor besvarade';
+  const r=$('rutnat');r.innerHTML='';
+  P.l.forEach((x,i)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=i+1;
+    b.className=(x.svar!==null?'besvarad ':'')+(x.flagga?'flagga ':'')+(i===P.i?'nu':'');
+    b.setAttribute('aria-label','Fråga '+(i+1)+(x.svar!==null?', besvarad':', inte besvarad')+(x.flagga?', markerad':''));
+    b.onclick=()=>{visaProv(i);window.scrollTo(0,0);};r.appendChild(b);
+  });
+}
+function valjProv(x){const p=saved.prov.l[saved.prov.i];p.svar=p.ord[S.alt.indexOf(x)];persist();ritaProv();}
+$('bak').onclick=()=>visaProv(saved.prov.i-1);
+$('fram').onclick=()=>{const P=saved.prov;if(P.i+1<P.l.length){visaProv(P.i+1);window.scrollTo(0,0);}else lamnaIn();};
+$('flagga').onclick=()=>{const p=saved.prov.l[saved.prov.i];p.flagga=!p.flagga;persist();ritaProv();};
+$('lamna').onclick=lamnaIn;
+function lamnaIn(){
+  const tomma=saved.prov.l.filter(x=>x.svar===null).length;
+  fragaRuta('Lämna in provet?',tomma?(tomma===1?'En fråga saknar':tomma+' frågor saknar')+' svar och räknas då som fel.':'Du har svarat på alla frågor.','Lämna in','Fortsätt provet',()=>rattaProv(false));
+}
+function rattaProv(tidSlut){
+  clearInterval(klockId);tystna();$('over').hidden=true;
+  const P=saved.prov, raknas=P.l.filter(x=>!x.test), poang=raknas.filter(x=>x.svar===0).length;
+  const tid=Math.min(PROV.minuter*60000,PROV.minuter*60000-(P.slut-Date.now()));
+  for(const x of P.l)if(x.svar!==null)saved.svar[x.id]=x.svar===0?1:0;else if(saved.svar[x.id]===undefined)saved.svar[x.id]=0;
+  if(!saved.bast||poang>saved.bast.poang)saved.bast={poang};
+  saved.prov=null;persist();
+  const ok=poang>=PROV.godkant;
+  $('resikon').textContent=ok?'🎉':'📘';
+  $('resrubrik').textContent=(ok?'Godkänt! ':'Inte godkänt än: ')+poang+' av '+PROV.raknas;
+  $('restext').textContent=(tidSlut?'Tiden tog slut. ':'')+(ok?'Gränsen är '+PROV.godkant+' rätt, så det här hade räckt.':'Gränsen är '+PROV.godkant+' rätt. Öva på frågorna du missade och prova igen.')+' Fem frågor var testfrågor och räknades inte, som på det riktiga provet.';
+  const d=$('delar');d.innerHTML='';
+  for(const o of OMRADEN){
+    const l=raknas.filter(x=>FRAGA.get(x.id).omr===o.id), k=l.filter(x=>x.svar===0).length;
+    if(!l.length)continue;
+    const e=document.createElement('div');e.className='d';
+    e.innerHTML='<span>'+o.ikon+' '+o.namn+'</span><span>'+k+' av '+l.length+'</span><span class="matare" aria-hidden="true"><i style="width:'+k/l.length*100+'%"></i></span>';
+    d.appendChild(e);
+  }
+  const fel=P.l.filter(x=>x.svar!==0);
+  $('igen').textContent=fel.length?'Öva på mina fel':'Gör ett nytt prov';$('igen').onclick=fel.length?()=>ova('fel'):startaProv;
+  visaMissade(fel.map(x=>{const f=FRAGA.get(x.id);return {f,svar:x.svar===null?null:[f.ratt,...f.fel][x.svar]};}));
+  S=null;vy('resultat');$('resrubrik').focus();
+  if(window.Spelhornan&&poang)Spelhornan.rapportera('korkortet','prov',{poang,max:PROV.raknas,tid:Math.round(tid),namn:'Provet'});
+}
+function visaMissade(l){
+  $('genkort').hidden=!l.length;
+  const g=$('gen');g.innerHTML='';
+  for(const {f,svar} of l){
+    const a=document.createElement('article'), b=f.bild&&BILDER.hamta(f.bild);
+    if(b)a.innerHTML=b.svg;
+    const p=(cls,t,tag)=>{const e=document.createElement(tag||'p');if(cls)e.className=cls;e.textContent=t;a.appendChild(e);};
+    p('',f.q,'h3');
+    p('f',svar===null?'Du svarade inte.':'Ditt svar: '+svar);p('r','Rätt svar: '+f.ratt);p('',f.forkl);
+    if(KAN_LASA){
+      const k=document.createElement('button');k.type='button';k.className='small-btn';k.textContent='🔊 Läs upp';
+      k.onclick=()=>lasDelar([{t:f.q},{t:'Rätt svar: '+f.ratt},{t:f.forkl}]);a.appendChild(k);
+    }
+    g.appendChild(a);
+  }
+}
+
+/* ---------- rutor och knappar ---------- */
+let foreRuta=null;
+function fragaRuta(rubrik,text,ja,nej,gor){
+  tystna();foreRuta=document.activeElement;
+  $('overrubrik').textContent=rubrik;$('overtext').textContent=text;$('overja').textContent=ja;$('overnej').textContent=nej;
+  $('overja').onclick=()=>{stangRuta();gor();};$('overnej').onclick=stangRuta;
+  $('over').hidden=false;$('overnej').focus();
+}
+function stangRuta(){$('over').hidden=true;if(foreRuta&&foreRuta.isConnected)foreRuta.focus({preventScroll:true});}
+$('avsluta').onclick=()=>{
+  if(S.lage==='prov')fragaRuta('Pausa provet?','Dina svar sparas, men klockan fortsätter att gå.','Till startsidan','Fortsätt provet',hem);
+  else{const n=S.i+(S.svarat?1:0);if(!n)return hem();S.i=n;klarOva();}
+};
+$('starta-prov').onclick=startaProv;
+$('ova-alla').onclick=()=>ova('alla');
+$('ova-fel').onclick=()=>ova('fel');
+$('hem').onclick=hem;
+$('las').onclick=()=>{if(laserNu)tystna();else lasFraga();};
+function ritaVal(){$('auto').setAttribute('aria-pressed',String(saved.auto));$('fart').setAttribute('aria-pressed',String(saved.lugn));}
+$('auto').onclick=()=>{
+  saved.auto=!saved.auto;persist();ritaVal();
+  if(!saved.auto)tystna();
+  else if(S&&S.nu&&!S.svarat)lasFraga();
+  else lasDelar([{t:'Nu läser jag upp frågorna och svaren automatiskt.'}]);
+};
+$('fart').onclick=()=>{saved.lugn=!saved.lugn;persist();ritaVal();if(S&&S.nu&&laserNu&&!S.svarat)lasFraga();};
+if(!KAN_LASA){$('auto').hidden=$('fart').hidden=$('las').hidden=true;visaRostinfo('Den här webbläsaren kan inte läsa upp text. Prova Safari, Chrome eller Edge.');}
+document.addEventListener('keydown',e=>{
+  if(!$('over').hidden){if(e.key==='Escape')stangRuta();return;}
+  if(!S||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('.sh-bak'))return;
+  const i=/^[1-4]$/.test(e.key)?+e.key-1:'abcd'.indexOf(e.key.toLowerCase());
+  const b=e.key.length===1&&i>=0&&document.querySelectorAll('.alt')[i];
+  if(b&&!b.disabled){e.preventDefault();b.click();}
+  else if(e.key.toLowerCase()==='l'&&KAN_LASA)$('las').click();
+});
+window.addEventListener('pagehide',tystna);
+ritaVal();ritaStart();
+</script>
+<script src="spelhornan.js"></script>
+<script>if(window.Spelhornan)Spelhornan.knapp(document.getElementById('spelarplats'));</script>
+</body>
+</html>
