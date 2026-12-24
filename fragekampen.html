@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12324a">
+<title>Frågekampen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312324a'/%3E%3Crect x='10' y='10' width='44' height='44' rx='10' fill='%23ffd34d'/%3E%3Cpath d='M22 21l20 22M42 21L22 43' stroke='%2312324a' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#12324a;--ink:#12324a;--muted:#46647c;--card:#fff;--edge:#2b5d82;--accent:#ff7a3d;--ett:#ffd34d;--kryss:#8fd0ff;--tva:#ffa98a;--ok:#1d7a46;--fel:#b3261e;
+  --font:'Fredoka','Nunito','Trebuchet MS',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:#fff;font:18px/1.35 var(--font);
+  padding:calc(env(safe-area-inset-top,0px) + 8px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:10px;min-height:44px;max-width:760px;margin:0 auto 14px}
+header h1{font-size:1.35rem;margin:0;flex:1;padding-left:0!important}
+#nat{font-size:.95rem;color:#cfe2f1}
+#nat.av{background:var(--fel);color:#fff;border-radius:99px;padding:2px 12px}
+main{max-width:760px;margin:0 auto}
+h2{font-size:clamp(1.6rem,6vw,2.3rem);line-height:1.12;margin:0 0 12px;text-wrap:balance;overflow-wrap:anywhere}
+h3{font-size:1.15rem;margin:0 0 8px}
+p{margin:0 0 12px}
+.kort{background:var(--card);color:var(--ink);border:4px solid var(--edge);border-radius:22px;box-shadow:0 6px 0 rgba(0,0,0,.28);padding:18px;margin:0 0 18px}
+.dov{color:var(--muted)} body>main>.dov{color:#cfe2f1}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input,select,textarea{font:inherit;font-size:1.1rem;width:100%;min-height:48px;padding:8px 12px;border:3px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:76px}
+.b{font:inherit;font-weight:600;font-size:1.1rem;min-height:50px;padding:8px 18px;border:3px solid var(--edge);border-radius:16px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(18,50,74,.3);touch-action:manipulation}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(18,50,74,.3)}
+.b:disabled{opacity:.5;cursor:default}
+.hu{background:var(--accent);border-color:#a8430f;color:#2a0f00;width:100%;font-size:1.3rem;min-height:60px}
+.liten{min-height:44px;font-size:1rem;padding:4px 14px}
+.rod{color:var(--fel);border-color:var(--fel)}
+:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.rad{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rad>.b:not(.liten){flex:1}
+.felt{color:var(--fel);font-weight:600;min-height:1.4em;margin:8px 0}
+/* svarsknappar som på en tipskupong */
+.svar{display:grid;gap:12px;margin:0 0 16px;padding:0;list-style:none}
+.alt{font:inherit;font-size:1.3rem;font-weight:600;text-align:left;width:100%;min-height:78px;display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 14px 8px 8px;border:4px solid #fff;border-radius:20px;color:var(--ink);background:#fff;touch-action:manipulation;overflow-wrap:anywhere}
+button.alt{cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+button.alt:active{transform:translateY(3px);box-shadow:none}
+.alt i{font-style:normal;font-size:2.1rem;font-weight:700;width:62px;height:58px;border-radius:13px;display:grid;place-items:center}
+.a0 i{background:var(--ett)}.a1 i{background:var(--kryss)}.a2 i{background:var(--tva)}
+.alt.vald{border-color:var(--accent);background:#ffe3d3}
+.alt.dampad{opacity:.5;box-shadow:none}
+.alt.ratt{border-color:#49d687;background:#dcf8e7;opacity:1}
+.alt.miss{border-color:#ff8a80;background:#ffe5e2;opacity:1}
+.alt small{font-size:1rem;font-weight:600}
+.tid{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.tid div{flex:1;height:18px;border-radius:99px;background:#0a2033;overflow:hidden}
+.tid span{display:block;height:100%;width:100%;background:var(--ett);transform-origin:left}
+.tid b{font-size:1.6rem;min-width:2.2em;text-align:right;font-variant-numeric:tabular-nums}
+.tid.kort-tid span{background:#ff6b57}
+.dom{font-size:1.25rem;font-weight:600;border-radius:18px;padding:14px 18px;margin:0 0 16px;background:#0a2033}
+.dom.bra{background:var(--ok)}.dom.trist{background:var(--fel)}
+/* topplista */
+.lista{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.lista li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:16px;padding:8px 16px 8px 8px}
+.lista .pl{font-size:1.35rem;font-weight:700;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#dff1ff}
+.lista li:nth-child(1) .pl{background:#ffd34d}.lista li:nth-child(2) .pl{background:#d5dde4}.lista li:nth-child(3) .pl{background:#eeb183}
+.lista .nm{font-weight:600;font-size:1.2rem;overflow-wrap:anywhere;line-height:1.15}
+.lista small{display:block;color:var(--muted);font-size:.92rem;font-weight:400}
+.lista .po{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.lista .jag{outline:4px solid var(--accent)}
+.upp{color:var(--ok)}.ner{color:var(--fel)}
+.pall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin:10px 0 20px;text-align:center}
+.pall div{border-radius:14px 14px 0 0;color:var(--ink);font-size:2.6rem;font-weight:700;padding-top:6px}
+
+.pall span{display:block}.pall strong{display:block;font-size:1.15rem;line-height:1.15;margin-bottom:6px;overflow-wrap:anywhere}
+.p1 div{height:150px;background:#ffd34d}.p2 div{height:108px;background:#d5dde4}.p3 div{height:76px;background:#eeb183}
+.namn{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.namn li{background:#dff1ff;color:var(--ink);border-radius:99px;padding:4px 14px;font-weight:600;overflow-wrap:anywhere}
+.namn li.klar{background:#bdf0d1}.namn li.borta{opacity:.5}
+.namn button{font:inherit;border:0;background:none;color:var(--fel);min-width:34px;min-height:34px;margin:-2px -10px -2px 2px;cursor:pointer}
+.rum{font-size:3rem;font-weight:700;letter-spacing:.12em;line-height:1}
+.inb{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:center}
+.qr svg,.qr img{display:block;width:100%;height:auto;border-radius:8px}
+.lank{font-size:.95rem;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.facit{background:#dcf8e7;border-radius:12px;padding:8px 12px;font-weight:600;margin:0}
+.fr{border-top:3px solid #dff1ff;padding-top:12px;margin-top:16px}
+.op{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center;margin:6px 0}
+.op label{margin:0;display:flex;align-items:center;gap:4px;min-height:44px}
+.op input[type=radio]{width:22px;min-height:22px;height:22px;accent-color:var(--ok);margin:0}
+body.tv main,body.tv header{max-width:1240px}
+body.tv h2{font-size:clamp(2rem,4.6vw,4rem)} body.tv .alt{font-size:clamp(1.3rem,2.6vw,2.2rem)}
+body.tv .inb{grid-template-columns:minmax(0,1fr) minmax(150px,320px)}
+@media(max-width:420px){.inb{grid-template-columns:minmax(0,1fr) 118px}.rum{font-size:2.4rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Frågekampen</h1><span id="nat" role="status"></span></header>
+<main id="m" aria-live="polite"></main>
+<script src="fragekampen-quiz.js"></script>
+<script>
+{
+'use strict';
+/* Frågekampen: frågesport i realtid.
+   Quizledarens enhet är domare: den har frågorna, tar emot svaren och räknar poängen.
+   Deltagarna får bara frågan, aldrig facit innan tiden är ute.
+   Meddelandena går via Supabase Realtime (Broadcast). Inget sparas i databasen.
+   Adresser:  fragekampen.html (deltagare, skriv namn)   #admin (ledare)   ?tv=1 (storbild) */
+const RUM='HUVUDRUM'; // alla på sidan är i samma tävling
+const SB_URL='https://gvnrrkdjcurcbjgbbfoo.supabase.co', SB_KEY='sb_publishable_k-NYbOre-x20RYiJ73hm2A_3oYRgkAf'; // publik nyckel
+const TECKEN=['1','X','2'], $=s=>document.querySelector(s), M=$('#m');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const minne={las(k){try{return JSON.parse(localStorage.getItem('fk-'+k))}catch{return null}},spara(k,v){try{localStorage.setItem('fk-'+k,JSON.stringify(v))}catch{}}};
+const slump=(n,a)=>Array.from(crypto.getRandomValues(new Uint32Array(n)),x=>a[x%a.length]).join('');
+const nyttId=()=>slump(10,'abcdefghijkmnpqrstuvwxyz23456789');
+const sek=ms=>(ms/1000).toFixed(1).replace('.',',')+' s';
+const param=new URLSearchParams(location.search);
+
+/* ---------- nätet ---------- */
+let natVid=0;
+function kanal(rum,vidMedd,vidOppen){
+  const amne='realtime:fragekampen-'+rum; let ws,oppen=false,ref=0,puls,vanta=500,obesvarad=0,slut=false,omTimer;
+  const rop=(topic,event,payload)=>{ if(ws&&ws.readyState===1) ws.send(JSON.stringify({topic,event,payload,ref:String(++ref),join_ref:'1'})); };
+  const visa=()=>{ if(slut) return; const n=$('#nat'); n.textContent=oppen?'':'Ansluter …'; n.className=oppen||Date.now()-natVid<3000?'':'av'; };
+  function start(){
+    if(slut) return; clearTimeout(omTimer); clearInterval(puls); oppen=false; if(!natVid) natVid=Date.now(); visa();
+    const w=ws=new WebSocket(window.FK_WS||SB_URL.replace('https','wss')+'/realtime/v1/websocket?apikey='+SB_KEY+'&vsn=1.0.0');
+    w.onopen=()=>{ if(w!==ws) return; obesvarad=0; rop(amne,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},private:false}});
+      puls=setInterval(()=>{ if(++obesvarad>2) return om(); rop('phoenix','heartbeat',{}); visa(); },15000); };
+    w.onmessage=e=>{ if(w!==ws) return; let d; try{d=JSON.parse(e.data)}catch{return}
+      if(d.topic==='phoenix'){ obesvarad=0; return; }
+      if(d.topic!==amne) return;
+      if(d.event==='phx_reply'&&!oppen){ if(d.payload?.status==='ok'){ oppen=true; vanta=500; natVid=0; visa(); vidOppen(); } else om(); }
+      else if(d.event==='phx_error'||d.event==='phx_close') om();
+      else if(d.event==='broadcast'&&d.payload?.payload) vidMedd(d.payload.event,d.payload.payload); };
+    w.onclose=()=>{ if(w===ws) om(); };
+  }
+  function om(){ if(slut) return; const w=ws; ws=null; try{w?.close()}catch{} clearInterval(puls); oppen=false; if(!natVid) natVid=Date.now(); visa(); clearTimeout(omTimer); omTimer=setTimeout(start,vanta); vanta=Math.min(vanta*1.7,6000); }
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&!slut){ if(!ws||ws.readyState!==1){vanta=500;start()} else {rop('phoenix','heartbeat',{}); if(oppen) vidOppen();} } });
+  addEventListener('online',()=>{ if(!slut&&!oppen){vanta=500;start()} });
+  start();
+  return {sand:(event,payload)=>{ if(oppen) rop(amne,'broadcast',{type:'broadcast',event,payload}); },stang(){slut=true;clearInterval(puls);clearTimeout(omTimer);try{ws?.close()}catch{}}};
+}
+/* Håll skärmen tänd under tävlingen. */
+let las=null; async function vaken(){ try{ if(!document.hidden&&!las){ las=await navigator.wakeLock.request('screen'); las.onrelease=()=>las=null; } }catch{} }
+document.addEventListener('visibilitychange',vaken); document.addEventListener('click',vaken);
+
+/* ---------- gemensamma bitar ---------- */
+const altHtml=(a,klass,extra,knapp)=>'<ul class="svar">'+a.map((t,j)=>`<li><${knapp?'button type="button" data-act="svara" data-v="'+j+'"':'div'} class="alt a${j} ${klass(j)}"><i>${TECKEN[j]}</i><span>${esc(t)}</span><small>${extra(j)}</small></${knapp?'button':'div'}></li>`).join('')+'</ul>';
+const tidHtml='<div class="tid" aria-hidden="true"><div><span></span></div><b></b></div>';
+function ritaTid(kvar,lim){ const t=$('.tid'); if(!t) return; t.querySelector('span').style.transform=`scaleX(${Math.max(0,Math.min(1,kvar/lim))})`; const s=String(Math.max(0,Math.ceil(kvar/1000))),b=t.querySelector('b'); if(b.textContent!==s) b.textContent=s; t.classList.toggle('kort-tid',kvar<6000); }
+function listaHtml(top,jag){ let ut='<ol class="lista">'; top.forEach(r=>{ const d=r.fr?r.fr-r.pl:0;
+  ut+=`<li class="${r.id===jag?'jag':''}"><span class="pl">${r.pl}</span><span class="nm">${esc(r.n)}<small>${r.ok} rätt på ${sek(r.ms)}${d>0?` <b class="upp">▲ ${d}</b>`:d<0?` <b class="ner">▼ ${-d}</b>`:''}</small></span><span class="po">${r.p}</span></li>`; }); return ut+'</ol>'; }
+function pallHtml(top){ const p=(r,k)=>r?`<span class="p${k}"><strong>${esc(r.n)}</strong><div>${r.pl}</div></span>`:'<span></span>'; return '<div class="pall">'+p(top[1],2)+p(top[0],1)+p(top[2],3)+'</div>'; }
+const lankTill=(rum,tv)=>location.origin+location.pathname.replace(/index\.html$/,'')+(tv?'?tv=1':'');
+const kortLank=()=>lankTill().replace(/^https?:\/\//,'').replace(/\/$/,'');
+function qr(el,text){ if(!el) return; const g=()=>{ try{ const q=qrcode(0,'M'); q.addData(text); q.make(); el.innerHTML=q.createSvgTag({cellSize:4,margin:8,scalable:true}); }catch{} };
+  if(window.qrcode) return g(); const s=document.createElement('script'); s.src='fragekampen-qr.js'; s.onload=g; document.head.append(s); }
+
+let handling={}; // knappar: data-act → funktion
+M.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(b&&!b.disabled) handling[b.dataset.act]?.(b); });
+M.addEventListener('submit',e=>{ e.preventDefault(); handling[e.target.dataset.sub]?.(e.target); });
+
+/* ================= DELTAGARE OCH STORBILD ================= */
+function deltagare(rum,tv){
+  if(tv) document.body.classList.add('tv');
+  let id=minne.las('id'); if(!id){ id=nyttId(); minne.spara('id',id); }
+  let namn=tv?'':(minne.las('rum')===rum&&minne.las('namn'))||'', S=null, start=0, nyckel='', mitt=null, vy='', felText='', k;
+  const hej=()=>{ if(tv) k.sand('hej',{tv:1}); else if(namn) k.sand('hej',{id,n:namn}); };
+  k=kanal(rum,(ev,d)=>{ if(ev==='lage') ta(d); },hej);
+  setInterval(hej,8000);
+  // Skicka om svaret tills ledaren har kvitterat det.
+  setInterval(()=>{ if(mitt&&S?.p==='q'&&S.k===mitt.k&&!S.klar.includes(id)) k.sand('svar',mitt); },1500);
+  const kvar=()=>S.lim-(Date.now()-start);
+  function ta(d){
+    if(S&&d.s<=S.s) return; S=d;
+    if(!tv&&namn&&d.nej?.includes(id)){ namn=''; felText='Det namnet är upptaget. Välj ett annat.'; }
+    if(!tv&&namn&&d.ut?.includes(id)){ namn=''; id=nyttId(); minne.spara('id',id); felText='Quizledaren tog bort dig. Du kan logga in igen.'; }
+    if(d.p==='q'&&d.k!==nyckel){ nyckel=d.k; start=Date.now()-(d.el>1500?d.el:0); const m=minne.las('mitt'); mitt=m&&m.k===d.k&&m.id===id?m:null; }
+    rita();
+  }
+  function rita(){
+    const s=S, med=namn&&s?.vilka.some(v=>v[0]===id);
+    const ute=s?.p==='q'&&kvar()<=0;
+    const ny=!tv&&!namn?'in'+felText:!s?'vanta':[s.g,s.p,s.k,mitt?.k===s.k&&mitt.v,ute,med,s.p==='lobby'?s.vilka.join():'',tv&&s.p==='q'?s.klar.length:''].join('|');
+    if(ny===vy) return;
+    const bara=tv&&vy.split('|').slice(0,-1).join('|')===ny.split('|').slice(0,-1).join('|')&&$('#antal'); vy=ny;
+    if(bara){ bara.textContent=s.klar.length+' av '+s.vilka.length+' har svarat'; return; }
+    if(!tv&&!namn){
+      M.innerHTML=`<h2>Skriv ditt namn för att vara med</h2><form class="kort" data-sub="in"><label for="fnamn" style="margin-top:0">Ditt namn</label><input id="fnamn" maxlength="16" autocomplete="nickname" required value="${esc(minne.las('namn')||'')}"><p class="felt" role="alert">${esc(felText)}</p><button class="b hu">Logga in</button></form><p class="dov">Svara 1, X eller 2 så snabbt du kan. <a href="#admin" style="color:#fff;display:inline-block;padding:10px 0">Jag är quizledare</a></p>`; return; }
+    if(!s){ M.innerHTML=`<h2>${tv?'Storbilden':'Hej '+esc(namn)+'!'}</h2><p class="dom">Tävlingen har inte öppnat än. Sidan startar av sig själv när quizledaren är redo.</p>${tv?'':'<button class="b liten" data-act="byt">Byt namn</button>'}`; return; }
+    const fraga=`<p class="dov" style="color:#cfe2f1;margin-bottom:6px">Fråga ${s.i+1} av ${s.n}</p><h2>${esc(s.q)}</h2>`;
+    if(s.p==='lobby') M.innerHTML=`<h2>${esc(s.tt)}</h2>${tv?`<div class="kort inb"><div><h3>Var med: skanna koden</h3><p class="lank" style="font-size:1.5rem;font-weight:600">${esc(kortLank())}</p></div><div class="qr"></div></div>`:`<p class="dom bra">Du är med, ${esc(namn)}! Vänta på första frågan.</p>`}<h3>${s.vilka.length} med i tävlingen</h3><ul class="namn">${s.vilka.map(v=>`<li>${esc(v[1])}</li>`).join('')}</ul>${tv?'':`<p class="dov">Svara 1, X eller 2. Rätt svar ger 500 poäng plus upp till 500 till ju snabbare du är.</p><button class="b liten" data-act="byt">Byt namn</button>`}`;
+    if(s.p==='q'){ const v=mitt?.k===s.k?mitt.v:-1;
+      M.innerHTML=fraga+tidHtml+altHtml(s.a,j=>v<0?(ute&&!tv?'dampad':''):j===v?'vald':'dampad',j=>j===v?'Ditt svar':'',!tv&&v<0&&!ute)+(tv?`<p class="dom" id="antal">${s.klar.length} av ${s.vilka.length} har svarat</p>`:v>=0?`<p class="dom">Svaret är inskickat efter ${sek(mitt.ms)}.</p>`:ute?'<p class="dom">Tiden är ute.</p>':''); }
+    if(s.p==='facit'){ const r=s.res?.[id], v=r?r[0]:-1;
+      M.innerHTML=fraga+(tv?'':r&&r[2]?`<p class="dom bra">Rätt! +${r[2]} poäng</p>`:`<p class="dom trist">${v>=0?'Tyvärr fel den här gången.':'Du hann inte svara.'}</p>`)+altHtml(s.a,j=>j===s.r?'ratt':j===v?'miss':'dampad',j=>`${s.ant[j]} svar`); }
+    if(s.p==='topp') M.innerHTML=`<h2>Ställningen efter fråga ${s.i+1}</h2>`+listaHtml(s.top,id);
+    if(s.p==='slut') M.innerHTML=`<h2>${s.top.length?esc(s.top.filter(r=>r.pl===1).map(r=>r.n).join(' och '))+' vinner!':'Tävlingen är slut'}</h2>`+pallHtml(s.top)+listaHtml(s.top,id);
+    if(tv&&s.p==='lobby') qr($('.qr'),lankTill(rum));
+    scrollTo(0,0);
+  }
+  handling={ in(){ const n=$('#fnamn').value.replace(/\s+/g,' ').trim().slice(0,16); if(!n) return; namn=n; felText=''; minne.spara('namn',n); minne.spara('rum',rum); hej(); rita(); vaken(); },
+    byt(){ namn=''; felText=''; rita(); $('#fnamn').focus(); },
+    svara(b){ if(!S||S.p!=='q'||mitt?.k===S.k||kvar()<=0) return; mitt={id,n:namn,k:S.k,v:+b.dataset.v,ms:Math.max(0,Date.now()-start)}; minne.spara('mitt',mitt); k.sand('svar',mitt); rita(); } };
+  setInterval(()=>{ if(S?.p==='q'){ ritaTid(kvar(),S.lim); if(kvar()<=0) rita(); } },100);
+  rita();
+}
+
+/* ================= QUIZLEDARE ================= */
+async function lasUpp(kod){
+  const f=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)), Q=window.FRAGEKAMPEN;
+  const bas=await crypto.subtle.importKey('raw',new TextEncoder().encode(kod.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+  const nyckel=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:f(Q.salt),iterations:Q.varv},bas,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f(Q.iv)},nyckel,f(Q.data))));
+}
+function admin(){
+  let quiz=[], G=null, K=null, sett={}, sEl=null;
+  const spara=()=>minne.spara('match',G);
+  /* --- inloggning --- */
+  async function prova(kod,tyst){ try{ const inb=await lasUpp(kod); minne.spara('kod',kod); const egna=minne.las('quiz')||[]; quiz=[...inb.filter(q=>!egna.some(e=>e.id===q.id)),...egna];
+      G=minne.las('match'); if(G){ oppna(); } else meny(); }
+    catch{ if(tyst) logga(); else $('.felt').textContent='Fel kod. Försök igen.'; } }
+  function logga(){ M.innerHTML='<h2>Quizledare</h2><form class="kort" data-sub="kod"><label for="kod" style="margin-top:0">Ledarkod</label><input id="kod" type="password" autocomplete="off" autocapitalize="none" required><p class="felt" role="alert"></p><button class="b hu">Öppna</button></form>'; handling={kod(){ prova($('#kod').value); }}; }
+  /* --- välj quiz --- */
+  function meny(){
+    M.innerHTML='<h2>Välj quiz</h2>'+quiz.map((q,i)=>`<section class="kort"><h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
+    handling={ starta(b){ const q=quiz[b.dataset.i]; G={g:nyttId(),rum:RUM,quiz:JSON.parse(JSON.stringify(q)),lim:$('#t'+b.dataset.i).value*1000,p:'lobby',i:-1,forsok:0,t0:0,folk:{},ut:[],hist:[],forra:{}}; spara(); oppna(); },
+      andra(b){ redigera(JSON.parse(JSON.stringify(quiz[b.dataset.i]))); },
+      nytt(){ redigera({id:nyttId(),titel:'',fragor:[{q:'',a:['','',''],r:0}]},true); } };
+  }
+  /* --- redigera quiz --- */
+  function redigera(q,ny){
+    const hamta=()=>{ q.titel=$('#titel').value.trim(); q.fragor.forEach((f,i)=>{ f.q=$('#q'+i).value.trim(); f.a=f.a.map((_,j)=>$(`#a${i}-${j}`).value.trim()); f.r=+(M.querySelector(`[name=r${i}]:checked`)?.value??0); }); };
+    const rita=()=>{ M.innerHTML=`<h2>${ny?'Nytt quiz':'Ändra quiz'}</h2><form class="kort" data-sub="klar"><label for="titel" style="margin-top:0">Namn på quizet</label><input id="titel" maxlength="60" value="${esc(q.titel)}">${q.fragor.map((f,i)=>`<div class="fr"><label for="q${i}">Fråga ${i+1}</label><textarea id="q${i}" rows="2">${esc(f.q)}</textarea>${f.a.map((a,j)=>`<div class="op"><label><input type="radio" name="r${i}" value="${j}" aria-label="${TECKEN[j]} är rätt svar"${f.r===j?' checked':''}>${TECKEN[j]}</label><input id="a${i}-${j}" aria-label="Alternativ ${TECKEN[j]}" value="${esc(a)}"></div>`).join('')}<div class="rad"><button type="button" class="b liten" data-act="upp" data-i="${i}"${i?'':' disabled'}>Flytta upp</button><button type="button" class="b liten rod" data-act="bort" data-i="${i}"${q.fragor.length>1?'':' disabled'}>Ta bort</button></div></div>`).join('')}<div class="fr"><p class="dov">Den markerade ringen är rätt svar. Ändringarna sparas på den här enheten.</p><button type="button" class="b" data-act="till" style="width:100%">Lägg till fråga</button><p class="felt" role="alert"></p><button class="b hu">Spara</button><div style="height:12px"></div><button type="button" class="b liten" data-act="av">Avbryt</button></div></form>`; };
+    rita(); scrollTo(0,0);
+    handling={ till(){ hamta(); q.fragor.push({q:'',a:['','',''],r:0}); rita(); $('#q'+(q.fragor.length-1)).focus(); },
+      upp(b){ hamta(); const i=+b.dataset.i; [q.fragor[i-1],q.fragor[i]]=[q.fragor[i],q.fragor[i-1]]; rita(); },
+      bort(b){ hamta(); q.fragor.splice(+b.dataset.i,1); rita(); }, av:meny,
+      klar(){ hamta(); const f=q.fragor.findIndex(f=>!f.q||f.a.some(a=>!a)); if(!q.titel||f>=0){ $('.felt').textContent=!q.titel?'Skriv ett namn på quizet.':`Fråga ${f+1} saknar text.`; return; }
+        const i=quiz.findIndex(x=>x.id===q.id); if(i<0) quiz.push(q); else quiz[i]=q;
+        const e=(minne.las('quiz')||[]).filter(x=>x.id!==q.id); e.push(q); minne.spara('quiz',e); meny(); scrollTo(0,0); } };
+  }
+  /* --- poäng: räknas alltid om från alla svar --- */
+  const poang=(i,s)=>s&&s.v===G.quiz.fragor[i].r?500+Math.round(500*(1-Math.min(s.ms,G.lim)/G.lim)):0;
+  function stallning(){
+    const klara=G.p==='q'?G.i:G.i+1;
+    const r=Object.entries(G.folk).map(([id,f])=>{ let p=0,ok=0,ms=0; for(let i=0;i<klara;i++){ const s=G.hist[i]?.[id],x=poang(i,s); if(x){p+=x;ok++;ms+=s.ms} } return {id,n:f.n,p,ok,ms}; });
+    r.sort((a,b)=>b.p-a.p||a.ms-b.ms||a.n.localeCompare(b.n,'sv'));
+    r.forEach((x,i)=>{ x.pl=i&&r[i-1].p===x.p&&r[i-1].ms===x.ms?r[i-1].pl:i+1; x.fr=G.forra[x.id]; }); return r; }
+  const online=id=>Date.now()-(sett[id]||0)<25000;
+  const fnyckel=()=>G.g+':'+G.i+':'+G.forsok;
+  /* --- läget som alla får: facit följer bara med när frågan är stängd --- */
+  let nej=[], sSista=0;
+  function sand(){
+    const f=G.quiz.fragor[G.i], sv=G.hist[G.i]||{}, d={g:G.g,s:sSista=Math.max(Date.now(),sSista+1),p:G.p,i:G.i,n:G.quiz.fragor.length,k:fnyckel(),tt:G.quiz.titel,lim:G.lim,vilka:Object.entries(G.folk).map(([id,x])=>[id,x.n]),nej,ut:G.ut};
+    if(G.p==='q') Object.assign(d,{q:f.q,a:f.a,el:Date.now()-G.t0,klar:Object.keys(sv)});
+    if(G.p==='facit') Object.assign(d,{q:f.q,a:f.a,r:f.r,ant:antal(),res:Object.fromEntries(Object.entries(sv).map(([id,s])=>[id,[s.v,s.ms,poang(G.i,s)]]))});
+    if(G.p==='topp'||G.p==='slut') d.top=G.top;
+    K.sand('lage',d);
+  }
+  const antal=()=>[0,1,2].map(j=>Object.values(G.hist[G.i]||{}).filter(s=>s.v===j).length);
+  const andrat=()=>{ spara(); sand(); rita(); };
+  function ta(ev,d){
+    if(!G||!d) return;
+    if(d.tv) return sand();
+    const id=String(d.id||''); if(!/^[a-z0-9]{10}$/.test(id)||G.ut.includes(id)) return ev==='hej'&&sand();
+    let n=String(d.n||'').replace(/\s+/g,' ').trim().slice(0,16); if(!n) return;
+    const dubb=Object.keys(G.folk).find(x=>x!==id&&G.folk[x].n.toLowerCase()===n.toLowerCase());
+    if(dubb){
+      if(online(dubb)||ev!=='hej'){ if(!G.folk[id]||ev==='hej'){ if(!nej.includes(id)) nej.push(id); sand(); return; } }
+      else { // samma person på ny enhet: ta över poängen
+        G.folk[id]=G.folk[dubb]; delete G.folk[dubb]; G.hist.forEach(h=>{ if(h[dubb]&&!h[id]){h[id]=h[dubb];delete h[dubb]} }); if(G.forra[dubb]){G.forra[id]=G.forra[dubb];delete G.forra[dubb]} }
+    }
+    nej=nej.filter(x=>x!==id); const nySett=!online(id); sett[id]=Date.now();
+    const ny=!G.folk[id]||G.folk[id].n!==n; if(ny) G.folk[id]={n};
+    if(ev==='svar'&&G.p==='q'&&d.k===fnyckel()&&[0,1,2].includes(d.v)){ const h=G.hist[G.i];
+      if(!h[id]){ const gatt=Date.now()-G.t0; // telefonens egen tid gäller, men inte orimligt mycket kortare än ledarens
+        h[id]={v:d.v,ms:Math.round(Math.min(G.lim,Math.max(Number(d.ms)||0,gatt-2500,0)))};
+        const kv=Object.keys(G.folk).filter(x=>online(x)&&!h[x]); if(!kv.length) return stang(); }
+      return andrat(); }
+    if(ny||nySett) andrat(); else if(ev==='hej') sand();
+  }
+  function slapp(){ if(G.p==='q'||G.i+1>=G.quiz.fragor.length) return; G.i++; G.p='q'; G.hist[G.i]={}; G.t0=Date.now(); andrat(); scrollTo(0,0); }
+  function stang(){ if(G.p!=='q') return; G.p='facit'; andrat(); }
+  function topp(slut){ G.top=stallning(); G.p=slut?'slut':'topp'; G.forra=Object.fromEntries(G.top.map(r=>[r.id,r.pl])); andrat(); scrollTo(0,0); }
+  function oppna(){
+    sett=Object.fromEntries(Object.keys(G.folk).map(id=>[id,Date.now()])); // efter omladdning räknas alla som kvar tills motsatsen visats
+    K=kanal(G.rum,ta,()=>sand()); clearInterval(sEl);
+    let n=0; sEl=setInterval(()=>{ if(!G) return; if(G.p==='q'){ const kv=G.lim-(Date.now()-G.t0); ritaTid(kv,G.lim); if(kv<-1500) stang(); } if(++n%40===0) sand(); if(n%100===0) rita(); },100);
+    handling={ slapp, stang, topp(){topp()}, slut(){topp(true)},
+      om(b){ if(!sakert(b,'Tryck igen: svaren raderas')) return; G.forsok++; G.p='q'; G.hist[G.i]={}; G.t0=Date.now(); andrat(); },
+      ut(b){ if(!sakert(b,'Ta bort?')) return; const id=b.dataset.id; G.ut.push(id); delete G.folk[id]; andrat(); },
+      kopiera(b){ navigator.clipboard.writeText(lankTill(G.rum)).then(()=>b.textContent='Kopierad',()=>b.textContent='Håll på länken för att kopiera'); },
+      dela(){ navigator.share?.({title:'Frågekampen',url:lankTill(G.rum)}).catch(()=>{}); },
+      avsluta(b){ if(!sakert(b,'Tryck igen för att avsluta')) return; K.stang(); clearInterval(sEl); G=null; vyn=''; minne.spara('match',null); $('#nat').textContent=''; meny(); } };
+    rita();
+  }
+  function sakert(b,t){ if(b.dataset.saker) return true; const f=b.textContent; b.dataset.saker=1; b.textContent=t; setTimeout(()=>{ if(b.isConnected){delete b.dataset.saker;b.textContent=f} },3500); return false; }
+  let vyn='';
+  function rita(){
+    const N=G.quiz.fragor.length, f=G.quiz.fragor[G.i], nf=G.quiz.fragor[G.i+1], h=G.hist[G.i]||{}, folk=Object.entries(G.folk);
+    const nu=JSON.stringify([G.p,G.i,G.forsok,h,folk,folk.map(x=>online(x[0]))]); if(nu===vyn||(vyn&&M.querySelector('[data-saker]')&&G.p===JSON.parse(vyn)[0])) return; vyn=nu;
+    const chips=`<ul class="namn">${folk.map(([id,x])=>`<li class="${G.p==='q'&&h[id]?'klar':''} ${online(id)?'':'borta'}">${esc(x.n)}${G.p==='q'?(h[id]?' ✓':''):`<button type="button" data-act="ut" data-id="${id}" aria-label="Ta bort ${esc(x.n)}">✕</button>`}</li>`).join('')||'<li class="borta">Ingen har loggat in än</li>'}</ul>`;
+    const nasta=nf?`<section class="kort"><h3>Nästa: fråga ${G.i+2} av ${N}</h3><p>${esc(nf.q)}</p><p class="facit">Rätt svar: ${TECKEN[nf.r]} ${esc(nf.a[nf.r])}</p></section>`:'';
+    const steg=Math.max(2,Math.round(N/3)), dags=(G.i+1)%steg===0&&G.i+1<=N-2; // topplista ungefär två gånger under tävlingen
+    const sl=(hu)=>`<button class="b ${hu?'hu':''}" data-act="slapp" style="width:100%">Släpp fråga ${G.i+2}</button>`;
+    const luft='<div style="height:12px"></div>'; let u='';
+    if(G.p==='lobby') u=`<h2>${esc(G.quiz.titel)}</h2><section class="kort"><div class="inb"><div><h3>Bjud in deltagarna</h3><p class="lank">${esc(kortLank())}</p></div><div class="qr"></div></div><div class="rad">${navigator.share?'<button class="b liten" data-act="dela">Dela länken</button>':''}<button class="b liten" data-act="kopiera">Kopiera länken</button></div></section><h3>${folk.length} inloggade</h3>${chips}${sl(1)}${luft}${nasta}<p class="dov" style="color:#cfe2f1">Visa på tv eller dator: <span class="lank">${esc(lankTill(G.rum,1))}</span></p>`;
+    if(G.p==='q') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${tidHtml}<h3>${Object.keys(h).length} av ${folk.length} har svarat</h3>${chips}<button class="b hu" data-act="stang">Stoppa och visa rätt svar</button>${luft}${altHtml(f.a,j=>j===f.r?'ratt':'',j=>j===f.r?'Rätt svar':'')}`;
+    if(G.p==='facit') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${altHtml(f.a,j=>j===f.r?'ratt':'dampad',j=>antal()[j]+' svar')}${nf?(dags?`<button class="b hu" data-act="topp">Visa topplistan</button>${luft}${sl()}`:`${sl(1)}${luft}<button class="b" data-act="topp" style="width:100%">Visa topplistan</button>`):'<button class="b hu" data-act="slut">Visa slutresultatet</button>'}${luft}${nasta}<h3>Deltagare</h3>${chips}<button class="b liten" data-act="om">Kör om frågan</button>`;
+    if(G.p==='topp') u=`<h2>Ställningen efter fråga ${G.i+1}</h2>${sl(1)}${luft}${listaHtml(G.top)}${nasta}`;
+    if(G.p==='slut') u=`<h2>Slutresultat</h2>${pallHtml(G.top)}${listaHtml(G.top)}`;
+    M.innerHTML=u+`<p style="margin-top:22px"><button class="b liten rod" data-act="avsluta">${G.p==='slut'?'Klar, till quizlistan':'Avbryt tävlingen'}</button></p>`;
+    if(G.p==='lobby') qr($('.qr'),lankTill(G.rum));
+    if(G.p==='q') ritaTid(G.lim-(Date.now()-G.t0),G.lim);
+  }
+  const kod=minne.las('kod'); if(kod) prova(kod,true); else logga();
+}
+
+/* ================= START ================= */
+addEventListener('hashchange',()=>location.reload());
+if(location.hash==='#admin') admin(); else deltagare(RUM,param.has('tv'));
+}
+</script>
+</body>
+</html>
