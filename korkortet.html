@@ -482,7 +482,8 @@ function rattaProv(tidSlut){
   $('igen').textContent=fel.length?'Öva på mina fel':'Gör ett nytt prov';$('igen').onclick=fel.length?()=>ova('fel'):startaProv;
   visaMissade(fel.map(x=>{const f=FRAGA.get(x.id);return {f,svar:x.svar===null?null:[f.ratt,...f.fel][x.svar]};}));
   S=null;vy('resultat');$('resrubrik').focus();
-  if(window.Spelhornan&&poang)Spelhornan.rapportera('korkortet','prov',{poang,max:PROV.raknas,tid:Math.round(tid),namn:'Provet'});
+  // Spelet visas inte i topplistan, så fråga inte efter spelare.
+  if(window.Spelhornan&&Spelhornan.aktiv()&&poang)Spelhornan.rapportera('korkortet','prov',{poang,max:PROV.raknas,tid:Math.round(tid),namn:'Provet'});
 }
 function visaMissade(l){
   $('genkort').hidden=!l.length;
