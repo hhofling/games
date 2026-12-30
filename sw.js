@@ -1,7 +1,7 @@
 /* Service worker för Spelhörnan. Gör att spelen fungerar utan nätverk.
    Listan FILER och VERSION skrivs om av: node verktyg/pwa-lista.mjs
    Kör det skriptet när ett spel eller en fil läggs till eller ändras. */
-var VERSION = '51fbd59c5a';
+var VERSION = '9653920b2c';
 var FILER = [
   "./",
   "banbygget.html",
@@ -14,6 +14,7 @@ var FILER = [
   "dockbyn-prat.js",
   "dockbyn.html",
   "drottningen.html",
+  "femkampen.html",
   "fragekampen-qr.js",
   "fragekampen-quiz.js",
   "fragekampen.html",
