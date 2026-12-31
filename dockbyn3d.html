@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff1ff">
+<title>Dockbyn 3D · Spelhörnan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spelhörnan">
+<script src="pwa.js" defer></script>
+<style>
+/* Dockbyn 3D: gå runt i byn, klä dockor, bygg och lek.
+   dockbyn3d-modeller.js ritar, dockbyn3d-varld.js är byn och rörelserna, dockbyn3d-lek.js är menyer, prat, bygge och lekar.
+   Namn, kläder och repliker delas med Dockbyn (dockbyn-figurer.js, dockbyn-prat.js). */
+:root{--bg:#dff1ff;--ink:#12324a;--muted:#46647c;--card:#fff;--edge:#2b5d82;--accent:#ff7a3d;--shadow:rgba(18,50,74,.22);
+  --font:'Fredoka','Nunito','Trebuchet MS',system-ui,sans-serif;--sv:env(safe-area-inset-left,0px);--sh:env(safe-area-inset-right,0px);--su:env(safe-area-inset-top,0px);--sn:env(safe-area-inset-bottom,0px);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#aee2ff;color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.3;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+#scen{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.k{background:var(--card);border:3px solid var(--edge);border-radius:16px;box-shadow:0 4px 0 var(--shadow);padding:4px 12px;min-height:44px;min-width:44px;font-weight:600}
+.k:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+.k.pa{background:#ffe3d3;border-color:var(--accent)}
+.k.stor{background:var(--accent);color:#3a1500;border-color:#b84c17;font-size:1.25rem;font-weight:700;padding:8px 22px}
+.k:disabled{opacity:.45}
+/* Uppe */
+.topp{position:absolute;top:calc(var(--su) + 8px);left:calc(var(--sv) + 60px);right:calc(var(--sh) + 8px);display:flex;gap:6px;pointer-events:none;align-items:flex-start}
+.topp>*{pointer-events:auto}
+.topp .k{padding:2px 10px;white-space:nowrap}
+.fyll{flex:1;pointer-events:none!important}
+#sido{position:absolute;top:calc(var(--su) + 62px);right:calc(var(--sh) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:none}
+#sido .k{pointer-events:auto;padding:2px 10px}
+#onskan{position:absolute;top:calc(var(--su) + 62px);left:calc(var(--sv) + 8px);max-width:min(330px,calc(100% - 130px));background:#fff6e0;border:3px solid var(--edge);border-radius:14px;padding:5px 11px;font-size:.95rem;font-weight:600;text-align:left}
+#lekruta{position:absolute;left:calc(var(--sv) + 8px);top:calc(var(--su) + 62px);max-width:calc(100% - 90px);background:#fff6e0;border:4px solid var(--accent);border-radius:18px;padding:6px 10px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#lekruta .k{min-height:44px;padding:0 12px}
+.i-lek #onskan,.i-lek #sido,.i-lek .topp .ut,.bygger .ut,.bygger #sido,.bygger #onskan,.bygger #spak,.bygger #hopp,.bygger #knappar{display:none!important}
+#toast{position:absolute;left:50%;top:calc(var(--su) + 122px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:9px 18px;font-weight:600;text-align:center;width:max-content;max-width:calc(100% - 24px);opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.pa{opacity:1}
+/* Nere */
+#spak{position:absolute;left:calc(var(--sv) + 18px);bottom:calc(var(--sn) + 18px);width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.38);border:4px solid rgba(255,255,255,.75);touch-action:none}
+#spak i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:#fff;border:4px solid var(--edge);box-shadow:0 4px 0 var(--shadow)}
+#hopp{position:absolute;right:calc(var(--sh) + 18px);bottom:calc(var(--sn) + 24px);width:74px;height:74px;border-radius:50%;font-size:2rem;padding:0}
+#knappar{position:absolute;left:50%;bottom:calc(var(--sn) + 14px);transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:7px;justify-content:center;width:max-content;max-width:min(560px,calc(100% - 330px));pointer-events:none}
+#knappar .k{pointer-events:auto;white-space:nowrap}
+#mer{display:contents}
+#mer .k{font-size:1rem;padding:2px 11px}
+@media (max-width:760px) and (orientation:portrait){#knappar{bottom:calc(var(--sn) + 158px);max-width:calc(100% - 16px)}}
+/* Prata */
+#prat{position:absolute;left:50%;bottom:calc(var(--sn) + 10px);transform:translateX(-50%);width:min(700px,calc(100% - 16px));max-height:56%;overflow:auto;background:#fff;border:4px solid var(--edge);border-radius:22px;box-shadow:0 6px 0 var(--shadow);padding:10px 14px 14px;z-index:4;touch-action:pan-y}
+.pratrad{display:flex;gap:10px;align-items:flex-start}
+.pratrad>div{flex:1}
+.vem{font-weight:700;color:#b84c17;font-size:1rem}
+.sagt{font-size:1.2rem;font-weight:500}
+.svar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.svar .k{flex:1 1 140px}
+.x{flex:none;width:44px;padding:0}
+.stora .svar .k{font-size:2.2rem;flex:1 1 70px;padding:4px}
+.mynt{border-radius:50%!important;width:58px;height:58px;flex:none!important;padding:0;background:#ffdf73;border-color:#a87a13;font-size:1.3rem;font-weight:700}
+.varor{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.vara{background:#fff6e0;border:3px solid var(--edge);border-radius:14px;padding:3px 12px;font-size:1.25rem;font-weight:700}
+.vara i{font-style:normal;font-size:1.9rem;vertical-align:-4px}
+.tangenter{display:flex;gap:4px;margin-top:8px}
+.tangenter button{flex:1;min-width:0;height:84px;border:3px solid var(--edge);border-radius:6px 6px 14px 14px;font-weight:700;display:flex;align-items:flex-end;justify-content:center;padding:0 0 6px}
+.tangenter button:active{transform:translateY(3px);filter:brightness(1.15)}
+.tranbar{position:relative;height:40px;margin:12px 2px 4px;border:3px solid var(--edge);border-radius:20px;background:linear-gradient(90deg,#ffd9c9 0 31%,#7ac943 31% 69%,#ffd9c9 69%)}
+.tranbar i{position:absolute;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;border:4px solid var(--ink)}
+/* Rutor med bilder */
+.ruta{background:#fff;border:3px solid var(--edge);border-radius:16px;padding:3px;font-size:.85rem;font-weight:600;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.ruta canvas{width:100%;aspect-ratio:1;display:block;pointer-events:none}
+.ruta.pa,.farg.pa{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent)}
+.ruta .emo{font-size:2rem;line-height:1.4}
+.farger{display:flex;flex-wrap:wrap;gap:7px;flex:none;padding:3px}
+.farg{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid var(--edge);padding:0}
+.flikar{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 7px;flex:none}
+.flikar .k{flex:none;padding:2px 12px;white-space:nowrap}
+/* Startsida */
+#valj{position:absolute;inset:0;overflow:auto;background:rgba(223,241,255,.86);padding:calc(var(--su) + 10px) calc(var(--sh) + 12px) calc(var(--sn) + 16px) calc(var(--sv) + 12px);z-index:5;touch-action:pan-y}
+.mitt{max-width:980px;margin:0 auto}
+.rubrik{display:flex;gap:8px;align-items:center;min-height:46px;padding-left:52px}
+h1{margin:0;font-size:1.8rem;white-space:nowrap}
+.sub{margin:4px 0 12px;color:var(--ink);font-weight:500}
+#dockor{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.dk{background:var(--card);border:4px solid var(--edge);border-radius:22px;box-shadow:0 5px 0 var(--shadow);padding:4px 4px 8px;font-weight:700;font-size:1.15rem;display:flex;flex-direction:column;align-items:center}
+.dk canvas{width:100%;aspect-ratio:3/4;pointer-events:none}
+.dk:active{transform:translateY(3px)}
+/* Kläder */
+#klader{position:absolute;inset:0;z-index:3;pointer-events:none}
+#klader>*{pointer-events:auto}
+.panel{position:absolute;top:0;right:0;bottom:0;width:58%;background:#fff;border-left:4px solid var(--edge);display:flex;flex-direction:column;gap:6px;padding:calc(var(--su) + 8px) calc(var(--sh) + 10px) calc(var(--sn) + 8px) 10px}
+.panel .rad{display:flex;gap:8px;align-items:center}
+.panel input{flex:1;min-width:0;border:3px solid var(--edge);border-radius:14px;padding:6px 12px;font-weight:700;background:#fff;user-select:text;-webkit-user-select:text}
+.rutor{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));grid-auto-rows:max-content;gap:8px;padding:3px 3px 8px;touch-action:pan-y}
+@media (orientation:portrait){.panel{top:40%;width:100%;border-left:0;border-top:4px solid var(--edge);padding:8px 10px calc(var(--sn) + 8px)}.farger{flex-wrap:nowrap;overflow-x:auto}.rutor{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}}
+/* Bygga */
+#bygg{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:4px solid var(--edge);padding:6px calc(var(--sh) + 8px) calc(var(--sn) + 6px) calc(var(--sv) + 8px);z-index:3}
+#lada{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;touch-action:pan-x;align-items:stretch}
+#lada .ruta{flex:none;width:96px}
+#lada .ruta canvas{width:70px}
+#lada .r{flex:none;align-self:center;font-weight:700;color:var(--muted);font-size:.95rem}
+#lada .prov{width:64px;height:58px;border-radius:10px;border:2px solid #c5d9e8;background-size:32px}
+#verktyg{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 12px)}
+#verktyg .k{padding:2px 11px;font-size:.95rem}
+#byggtopp{position:absolute;right:calc(var(--sh) + 8px);top:calc(var(--su) + 8px);display:none;gap:6px}
+.bygger #byggtopp{display:flex}
+#natt{position:absolute;inset:0;background:#12324af2;color:#fff;display:flex;align-items:center;justify-content:center;font-size:clamp(3rem,16vw,7rem);font-weight:700;z-index:5}
+#fel{position:absolute;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:600;z-index:9}
+@media (max-width:1000px){.topp .t{display:none}}
+@media (max-width:420px){.topp{gap:4px}.topp .k{padding:2px 6px;min-width:42px}}
+@media (max-height:480px){.sagt{font-size:1.05rem}#prat{max-height:64%;padding:6px 12px 10px}#spak{width:108px;height:108px}#toast{top:calc(var(--su) + 62px)}#sido{flex-flow:row wrap;justify-content:flex-end;max-width:260px}#lada .ruta canvas{width:52px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="scen" tabindex="0" aria-label="Byn i 3D"></canvas>
+<div id="spel" hidden>
+  <div class="topp" id="topp">
+    <button class="k ut plats" data-p="hus" aria-label="Till huset">🏡<span class="t"> Hus</span></button>
+    <button class="k ut plats" data-p="affar" aria-label="Till affären">🛒<span class="t"> Affär</span></button>
+    <button class="k ut plats" data-p="lekplats" aria-label="Till lekplatsen">🛝<span class="t"> Lekplats</span></button>
+    <button class="k ut plats" data-p="tradgard" aria-label="Till trädgården">🐾<span class="t"> Trädgård</span></button>
+    <span class="fyll"></span>
+    <button class="k ut" id="tillklader" aria-label="Kläder">👗<span class="t"> Kläder</span></button>
+    <button class="k ut" id="byggknapp" aria-label="Bygg">🔨<span class="t"> Bygg</span></button>
+  </div>
+  <div id="byggtopp"><button class="k" id="vyv" aria-label="Snurra vyn åt vänster">↩️</button><button class="k" id="vyh" aria-label="Snurra vyn åt höger">↪️</button><button class="k stor" id="byggklar">Klar</button></div>
+  <button id="onskan" hidden></button>
+  <div id="lekruta" hidden role="status"></div>
+  <div id="sido"><button class="k" id="hjartan" aria-label="Vänskapshjärtan"></button><button class="k ljud"></button><button class="k" id="dagnatt" aria-label="Dag eller natt"></button><button class="k" id="lekknapp">🎲 Lekar</button><button class="k" id="nyvan">➕ Ny vän</button><button class="k" id="gang">🎵 Gänget</button></div>
+  <div id="spak" aria-hidden="true"><i></i></div>
+  <div id="knappar"><button class="k stor" id="gor" hidden></button><span id="mer"></span></div>
+  <button class="k" id="hopp" aria-label="Hoppa">🦘</button>
+  <div id="bygg" hidden><div id="verktyg"></div><div class="flikar" id="bflikar"></div><div id="lada"></div></div>
+  <div id="prat" hidden role="dialog" aria-label="Prata"></div>
+</div>
+<div id="klader" hidden><div class="panel">
+  <div class="rad"><input id="namn" maxlength="12" aria-label="Namn" autocomplete="off"><button class="k" id="slumpa" aria-label="Slumpa">🎲</button><button class="k" id="slang" aria-label="Ta bort figuren">🗑️</button><button class="k stor" id="klar">Klar</button></div>
+  <div class="flikar" id="kflikar"></div><div class="rutor" id="krutor"></div><div class="farger" id="kfarger"></div></div></div>
+<div id="valj"><div class="mitt"><div class="rubrik"><h1>Dockbyn 3D</h1><span class="fyll"></span><button class="k ljud"></button></div><p class="sub" id="valjtext">Vem vill du vara i dag?</p><div id="dockor"></div></div></div>
+<div id="natt" hidden></div>
+<div id="toast" role="status"></div>
+<div id="fel" hidden>Det gick inte att starta 3D-bilden. Kontrollera nätet och ladda om sidan.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.getElementById('fel').hidden=false;</script>
+<script src="dockbyn-figurer.js"></script>
+<script src="dockbyn-prat.js"></script>
+<script src="dockbyn3d-modeller.js"></script>
+<script src="dockbyn3d-varld.js"></script>
+<script src="dockbyn3d-lek.js"></script>
+</body>
+</html>
