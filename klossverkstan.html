@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#dff1ff">
+<title>Klossverkstan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap">
+<style>
+/* Klossverkstan: bygg fritt med klossar i 3D. Bitarna finns i klossverkstan-bitar.js. */
+:root{
+  --bg:#dff1ff; --ink:#12324a; --muted:#46647c; --card:#ffffff; --edge:#2b5d82;
+  --accent:#ff7a3d; --shadow:rgba(18,50,74,.22);
+  --font:'Fredoka','Nunito','Trebuchet MS',system-ui,sans-serif; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px; line-height:1.3}
+body{position:fixed; inset:0; display:flex; flex-direction:column; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font-family:inherit; color:inherit; cursor:pointer; touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid var(--accent); outline-offset:1px}
+#yta{position:relative; flex:1; min-height:0; min-width:0; order:1}
+#scen{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+.kn{min-width:46px; min-height:46px; padding:4px 10px; border-radius:14px; border:3px solid var(--edge); background:var(--card); font-size:1rem; font-weight:600; box-shadow:0 3px 0 var(--shadow); display:inline-flex; align-items:center; justify-content:center; gap:6px}
+.kn:active{transform:translateY(2px); box-shadow:0 1px 0 var(--shadow)}
+.kn:disabled{opacity:.4}
+.topp{position:absolute; top:calc(env(safe-area-inset-top,0px) + 7px); left:calc(env(safe-area-inset-left,0px) + 60px); right:calc(env(safe-area-inset-right,0px) + 8px); display:flex; gap:6px; justify-content:flex-end; pointer-events:none}
+.topp>*{pointer-events:auto}
+#namn{margin-right:auto; align-self:center; font-weight:700; font-size:1.1rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; text-shadow:0 0 4px #fff,0 0 4px #fff; pointer-events:none}
+.verktyg{position:absolute; right:calc(env(safe-area-inset-right,0px) + 8px); top:calc(env(safe-area-inset-top,0px) + 64px); display:flex; flex-direction:column; gap:6px}
+.verktyg .kn{flex-direction:column; gap:0; width:62px; min-height:50px; padding:2px; font-size:1.25rem; line-height:1.1}
+.verktyg small{font-size:.75rem}
+.kn[aria-pressed="true"]{background:var(--accent); border-color:#a8430f; color:#2b1000}
+.hall{position:absolute; left:calc(env(safe-area-inset-left,0px) + 8px); bottom:10px; display:flex; gap:8px; align-items:flex-end}
+#vrid{padding:4px 8px; font-size:.85rem; flex-direction:column; gap:0}
+#vrid canvas{width:66px; height:66px; display:block}
+#tips{position:absolute; left:50%; bottom:112px; transform:translateX(-50%); width:max-content; max-width:min(420px,calc(100% - 24px)); padding:8px 14px; border-radius:14px; background:rgba(18,50,74,.9); color:#fff; font-weight:500; text-align:center; pointer-events:none; transition:opacity .25s}
+#tips.bort{opacity:0}
+.lada{order:2; background:var(--card); border-top:4px solid var(--edge); padding:6px env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 6px) env(safe-area-inset-left,0px); display:flex; flex-direction:column; gap:6px; min-width:0}
+.rad{display:flex; gap:6px; overflow-x:auto; padding:3px 8px; scrollbar-width:none; flex:none}
+.rad::-webkit-scrollbar{display:none}
+#kat .kn{flex:none; min-height:44px; white-space:nowrap; box-shadow:none; padding:2px 12px}
+#bitar{display:grid; grid-auto-flow:column; grid-template-rows:repeat(2,84px); grid-auto-columns:84px; gap:6px; overflow:auto; padding:3px 8px; scrollbar-width:thin}
+.bit{border:3px solid #c5d9e8; border-radius:14px; background:#f3f9fe; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; font-size:.78rem; font-weight:600; overflow:hidden; line-height:1.15; padding-bottom:3px; white-space:nowrap}
+.bit canvas{width:60px; height:60px; display:block}
+.bit[aria-pressed="true"]{border-color:var(--accent); background:#ffe9dc}
+.f{flex:none; width:44px; height:44px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px #9db7ca; padding:0}
+.f[aria-pressed="true"]{box-shadow:0 0 0 4px var(--accent)}
+.f.glas{background-image:linear-gradient(135deg,rgba(255,255,255,.85) 0 28%,transparent 28% 50%,rgba(255,255,255,.7) 50% 62%,transparent 62%)}
+.f.metall{background-image:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.85) 45%,rgba(0,0,0,.25))}
+.f.lyser{border-color:#25282c}
+@media (max-height:700px) and (orientation:portrait){#bitar{grid-template-rows:84px}}
+@media (orientation:landscape){
+  body{flex-direction:row}
+  .lada{order:0; width:clamp(270px,30vw,370px); border-top:0; border-right:4px solid var(--edge); padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
+  html.har-hemknapp #kat{margin-left:56px; padding-left:3px}
+  .topp{left:12px}
+  #bitar{flex:1; min-height:0; grid-auto-flow:row; grid-template-rows:none; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); grid-auto-rows:84px}
+}
+@media (orientation:landscape) and (min-height:600px){#farger{flex-wrap:wrap; justify-content:center} .f{width:36px; height:36px}}
+@media (max-height:480px){.verktyg{top:58px; gap:3px} .verktyg .kn{min-height:44px; font-size:1.05rem} #farger{padding-block:2px} #tips{bottom:12px; max-width:50%}}
+@media (max-width:520px){.topp .t{display:none}}
+.lager{position:fixed; inset:0; z-index:20; overflow:auto; background:rgba(18,50,74,.45); padding:calc(env(safe-area-inset-top,0px) + 60px) 14px 24px}
+.kort{max-width:760px; margin:0 auto; background:var(--card); border:4px solid var(--edge); border-radius:22px; padding:16px 18px; box-shadow:0 6px 0 var(--shadow)}
+.kort.liten{max-width:420px}
+.kort h2{margin:0 0 10px; font-size:1.6rem}
+.kort h3{margin:16px 0 8px; font-size:1.15rem}
+.kort p{margin:6px 0 12px}
+.knappar{display:flex; flex-wrap:wrap; gap:10px}
+.kn.ja{background:#1b7f42; border-color:#0d5a2e; color:#fff}
+.kn.fara{border-color:#b3341f; color:#9c2612}
+#byggen{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px}
+.bygge{border:3px solid #c5d9e8; border-radius:16px; overflow:hidden; display:flex; flex-direction:column}
+.bygge .oppna{border:0; background:#f3f9fe; padding:0; text-align:left; font-weight:700; font-size:1.05rem}
+.bygge img{width:100%; aspect-ratio:4/3; object-fit:cover; display:block; background:#cfe8fa}
+.bygge span{display:block; padding:6px 10px 0; overflow-wrap:anywhere}
+.bygge small{display:block; padding:0 10px 6px; font-weight:500; color:var(--muted)}
+.bygge .knappar{gap:6px; padding:0 8px 8px; background:#f3f9fe}
+.bygge .kn{font-size:.9rem; min-height:44px; box-shadow:none; flex:1}
+input[type=text]{width:100%; min-height:50px; font:600 1.15rem var(--font); color:var(--ink); border:3px solid var(--edge); border-radius:14px; padding:6px 12px; margin-bottom:12px; user-select:text; -webkit-user-select:text}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikoner/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Spelhörnan">
+<script src="pwa.js" defer></script>
+</head>
+<body>
+<div id="yta">
+  <canvas id="scen" aria-label="Byggplatta i 3D"></canvas>
+  <div class="topp">
+    <div id="namn"></div>
+    <button class="kn" id="angra" aria-label="Ångra" title="Ångra (Ctrl+Z)">↩️</button>
+    <button class="kn" id="gorom" aria-label="Gör om" title="Gör om (Ctrl+Y)">↪️</button>
+    <button class="kn" id="spara" aria-label="Spara">💾<span class="t">Spara</span></button>
+    <button class="kn" id="meny" aria-label="Mina byggen">📁<span class="t">Mina byggen</span></button>
+  </div>
+  <div class="verktyg" id="verktyg"></div>
+  <div class="hall">
+    <button class="kn" id="vrid" title="Vrid biten (R)"><canvas width="132" height="132"></canvas>🔄 Vrid</button>
+    <button class="kn" id="centrera" aria-label="Visa hela bygget" title="Visa hela bygget">🎯</button>
+  </div>
+  <div id="tips" class="bort" role="status"></div>
+</div>
+<div class="lada">
+  <div class="rad" id="kat"></div>
+  <div id="bitar"></div>
+  <div class="rad" id="farger"></div>
+</div>
+
+<div class="lager" id="menylager" hidden><div class="kort">
+  <h2>Mina byggen</h2>
+  <div class="knappar">
+    <button class="kn ja" data-stang>▶ Fortsätt bygga</button>
+    <button class="kn" id="ny">✨ Nytt bygge</button>
+    <button class="kn" id="kopia">📄 Spara som ny</button>
+    <button class="kn" id="dela">📤 Dela som länk</button>
+    <button class="kn" id="ljud"></button>
+  </div>
+  <h3>Sparade</h3><div id="byggen"></div>
+  <h3>Titta och bygg vidare på</h3><div class="knappar" id="exempel"></div>
+  <h3>Underlag</h3><div class="knappar" id="underlag"></div>
+  <h3>Plattans storlek</h3><div class="knappar" id="storlek"></div>
+</div></div>
+<div class="lager" id="fraga" hidden><div class="kort liten" role="dialog" aria-modal="true" aria-labelledby="fragaH"><h2 id="fragaH"></h2><p id="fragaP"></p><input type="text" id="fragaI" maxlength="40" aria-label="Namn"><div class="knappar" id="fragaK"></div></div></div>
+<div class="lager" id="fel" hidden><div class="kort liten"><h2>Spelet kunde inte laddas</h2><p>Kontrollera internetanslutningen och ladda om sidan.</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="klossverkstan-bitar.js"></script>
+<script>
+'use strict';
+if(!window.THREE){ document.getElementById('fel').hidden=false; throw new Error('three.js saknas'); }
+const {PL,Rit,FARGER,KATEGORIER,BITAR,BIT,EXEMPEL}=Bitar, $=id=>document.getElementById(id), MAXH=250;
+
+/* ================= lagring ================= */
+const LS='klossverkstan-v1', NU='klossverkstan-nu';
+const las=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k))||d; }catch(e){ return d; } };
+const skriv=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } };
+let ljudPa=las('klossverkstan-ljud',1)!==2;
+
+/* ================= geometri ================= */
+const geoCache={};
+function geo(id){ if(!geoCache[id]){ const b=BIT[id], g=new Rit(); b.rita(g); geoCache[id]=g.geometrier(b.w,b.d); } return geoCache[id]; }
+const mat=(o,K=THREE.MeshPhongMaterial)=>new K(Object.assign({vertexColors:true},o));
+const glasM={transparent:true,opacity:.5,depthWrite:false,shininess:120,specular:0x888888};
+const MAT={fast:mat({shininess:55,specular:0x2a2a2a}), metall:mat({shininess:35,specular:0xb0b0b0}), lyser:mat({},THREE.MeshBasicMaterial), glas:mat(glasM)};
+const vit=new THREE.Color('#fff'), FC=FARGER.map(f=>new THREE.Color(f.hex));
+const matFor=(lager,f)=>lager==='farg'?FARGER[f].typ:lager==='fast'?'fast':'glas';
+
+/* ================= scen ================= */
+const canvas=$('scen'), renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
+const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(42,1,.5,400);
+const hemi=new THREE.HemisphereLight(0xffffff,0xa9b8c4,.72), sol=new THREE.DirectionalLight(0xffffff,.55), sol2=new THREE.DirectionalLight(0xffffff,.16);
+sol.castShadow=true; sol.shadow.mapSize.set(2048,2048); sol.shadow.bias=-.0006; sol.shadow.normalBias=.03; sol2.position.set(-3,2,-4);
+scene.add(hemi,sol,sol.target,sol2);
+const UNDERLAG={gras:['🌱 Gräs','#4fae4c','#bfe6ff'],sand:['🏖️ Sand','#e6cf98','#cdeefc'],vatten:['🌊 Vatten','#3f97d8','#d6f0ff'],sno:['❄️ Snö','#f3f8fc','#c9dcea'],gra:['🏙️ Stad','#8d979e','#dbe7ee'],mane:['🌙 Måne','#9aa0ab','#1b2140',1],natt:['🌃 Natt','#2f5f45','#141a38',1]};
+let storlek=32, underlag='gras', platta=null;
+function byggPlatta(){
+  if(platta){ scene.remove(platta); platta.children.forEach(m=>{ m.geometry.dispose(); m.material.dispose(); }); }
+  const [,hex,himmel,natt]=UNDERLAG[underlag], n=storlek;
+  platta=new THREE.Group();
+  const m=new THREE.MeshPhongMaterial({color:hex,shininess:15,specular:0x111111});
+  const b=new THREE.Mesh(new THREE.BoxGeometry(n,.4,n),m); b.position.set(n/2,-.2,n/2); b.receiveShadow=true;
+  const k=new THREE.InstancedMesh(new THREE.CylinderGeometry(.3,.3,.18,10),m.clone(),n*n), M=new THREE.Matrix4();
+  for(let i=0;i<n*n;i++)k.setMatrixAt(i,M.makeTranslation(i%n+.5,.08,Math.floor(i/n)+.5));
+  k.receiveShadow=true; k.frustumCulled=false; platta.add(b,k); scene.add(platta);
+  scene.background=new THREE.Color(himmel);
+  $('namn').style.cssText=natt?'color:#fff;text-shadow:0 0 4px #000':'';
+  hemi.intensity=natt?.5:.72; sol.intensity=natt?.4:.55;
+  const s=n*.75; sol.position.set(n/2+n*.45,n*1.1+10,n/2+n*.6); sol.target.position.set(n/2,0,n/2); sol.target.updateMatrixWorld();
+  Object.assign(sol.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:n*3+40}); sol.shadow.camera.updateProjectionMatrix();
+  skugga();
+}
+let ritaOm=true; const skugga=()=>{ renderer.shadowMap.needsUpdate=true; ritaOm=true; };
+
+/* ================= världen ================= */
+// En satt bit: {id,f,x,y,z,r}. x,z = hörnet i knoppar, y i plattor, r = kvartsvarv.
+const bitar=new Set(), rum=new Map(), hinkar=new Map();
+const nyckel=(x,y,z)=>x+z*64+y*4096;
+const matt=(id,r)=>r&1?[BIT[id].d,BIT[id].w]:[BIT[id].w,BIT[id].d];
+const cellCache={};
+function celler(id,r){
+  const k=id+'|'+r; if(cellCache[k])return cellCache[k];
+  const b=BIT[id],ut=[];
+  for(let x=0;x<b.w;x++)for(let z=0;z<b.d;z++){
+    const [X,Z]=[[x,z],[b.d-1-z,x],[b.w-1-x,b.d-1-z],[z,b.w-1-x]][r];
+    for(let y=0;y<b.h;y++)if(!b.luft.some(l=>x>=l[0]&&x<l[0]+l[3]&&y>=l[1]&&y<l[1]+l[4]&&z>=l[2]&&z<l[2]+l[5]))ut.push([X,y,Z]);
+  }
+  return cellCache[k]=ut;
+}
+function inne(id,r,x,y,z){ const [w,d]=matt(id,r); return x>=0&&z>=0&&y>=0&&x+w<=storlek&&z+d<=storlek&&y+BIT[id].h<=MAXH; }
+const ledig=(id,r,x,y,z)=>inne(id,r,x,y,z)&&!celler(id,r).some(c=>rum.has(nyckel(x+c[0],y+c[1],z+c[2])));
+const stod=(id,r,x,y,z)=>y===0||celler(id,r).some(c=>rum.has(nyckel(x+c[0],y+c[1]-1,z+c[2])));
+const under=(id,r,x,y,z)=>celler(id,r).some(c=>rum.has(nyckel(x+c[0],y+c[1]+1,z+c[2])));
+const hinkNamn=p=>Object.keys(geo(p.id)).map(l=>[p.id+'|'+l+'|'+matFor(l,p.f),l]);
+function hink(k,p,l){ let h=hinkar.get(k); if(!h){ h={id:p.id,l,m:k.split('|')[2],lista:[],mesh:null,smuts:true}; hinkar.set(k,h); } return h; }
+function laggIn(p){ bitar.add(p); for(const c of celler(p.id,p.r))rum.set(nyckel(p.x+c[0],p.y+c[1],p.z+c[2]),p); for(const [k,l] of hinkNamn(p)){ const h=hink(k,p,l); h.lista.push(p); h.smuts=true; } skugga(); }
+function taUt(p){ bitar.delete(p); for(const c of celler(p.id,p.r))rum.delete(nyckel(p.x+c[0],p.y+c[1],p.z+c[2])); for(const [k,l] of hinkNamn(p)){ const h=hink(k,p,l); h.lista.splice(h.lista.indexOf(p),1); h.smuts=true; } skugga(); }
+const _q=new THREE.Quaternion(),_s=new THREE.Vector3(1,1,1),_p=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+function matris(M,p,lyft=0){ const [w,d]=matt(p.id,p.r); return M.compose(_p.set(p.x+w/2,p.y*PL+lyft,p.z+d/2),_q.setFromAxisAngle(_up,-p.r*Math.PI/2),_s); }
+const _M=new THREE.Matrix4(); let fall=null;
+function uppdateraHinkar(){
+  for(const h of hinkar.values()){
+    if(!h.smuts)continue; h.smuts=false; const n=h.lista.length;
+    if(!h.mesh||h.kap<n){
+      if(h.mesh){ scene.remove(h.mesh); h.mesh.dispose(); }
+      h.kap=Math.max(8,n*2); h.mesh=new THREE.InstancedMesh(geo(h.id)[h.l],MAT[h.m],h.kap); h.mesh.setColorAt(0,vit);
+      h.mesh.frustumCulled=false; h.mesh.castShadow=h.m!=='glas'&&h.m!=='lyser'; h.mesh.receiveShadow=h.m!=='glas'; h.mesh.userData.h=h; scene.add(h.mesh);
+    }
+    h.mesh.count=n; h.mesh.visible=n>0;
+    h.lista.forEach((p,i)=>{ h.mesh.setMatrixAt(i,matris(_M,p,fall&&fall.p===p?fall.h:0)); h.mesh.setColorAt(i,h.l==='farg'?FC[p.f]:vit); });
+    h.mesh.instanceMatrix.needsUpdate=true; h.mesh.instanceColor.needsUpdate=true;
+  }
+}
+
+/* ---------- ångra och ändringar ---------- */
+let historik=[], framat=[], andrat=false, nu={id:null,namn:'Nytt bygge'};
+function gor(bort,till,minns=true){ bort.forEach(taUt); till.forEach(laggIn); if(minns){ historik.push([bort,till]); if(historik.length>300)historik.shift(); framat=[]; } andrat=true; autospara(); knappar(); }
+function angra(){ slapp(); const s=historik.pop(); if(!s)return; gor(s[1],s[0],false); framat.push(s); knappar(); klick(300); }
+function gorOm(){ slapp(); const s=framat.pop(); if(!s)return; gor(s[0],s[1],false); historik.push(s); knappar(); klick(420); }
+function knappar(){ $('angra').disabled=!historik.length; $('gorom').disabled=!framat.length; $('namn').textContent=nu.namn+(andrat&&bitar.size?' •':''); }
+let autoT; function autospara(){ clearTimeout(autoT); autoT=setTimeout(autosparaNu,500); }
+function autosparaNu(){ clearTimeout(autoT); if(lyft)return; skriv(NU,{id:nu.id,namn:nu.namn,andrat,kod:koda()}); }
+addEventListener('pagehide',autosparaNu); document.addEventListener('visibilitychange',()=>{ if(document.hidden)autosparaNu(); });
+
+/* ---------- byggen som text: "1.storlek.underlag.bitnamn,bitnamn.base64(6 byte per bit)" ---------- */
+function koda(){
+  const ids=[],b=[]; for(const p of bitar){ let i=ids.indexOf(p.id); if(i<0)i=ids.push(p.id)-1; b.push(i,p.f,p.x,p.y,p.z,p.r); }
+  let s=''; for(const v of b)s+=String.fromCharCode(v);
+  return ['1',storlek,underlag,ids.join(','),btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')].join('.');
+}
+function avkoda(kod){
+  const d=String(kod).split('.'); if(d.length!==5||d[0]!=='1'||![16,32,48].includes(+d[1])||!Object.prototype.hasOwnProperty.call(UNDERLAG,d[2]))return null;
+  let s; try{ s=atob(d[4].replace(/-/g,'+').replace(/_/g,'/')); }catch(e){ return null; }
+  const ids=d[3].split(','),ut=[];
+  for(let i=0;i+5<s.length;i+=6){ const v=[0,1,2,3,4,5].map(k=>s.charCodeAt(i+k)),id=ids[v[0]]; if(Object.prototype.hasOwnProperty.call(BIT,id)&&FARGER[v[1]]&&v[5]<4)ut.push({id,f:v[1],x:v[2],y:v[3],z:v[4],r:v[5]}); }
+  return {storlek:+d[1],underlag:d[2],bitar:ut};
+}
+function ladda(d,info,ar){
+  slapp(); bitar.forEach(taUt); storlek=d.storlek; underlag=d.underlag; byggPlatta(); let miss=0;
+  for(const p of d.bitar)if(ledig(p.id,p.r,p.x,p.y,p.z))laggIn(p); else miss++;
+  historik=[]; framat=[]; nu=info; andrat=!!ar; centrera(); knappar(); autospara(); return miss;
+}
+
+/* ================= kamera ================= */
+const kam={a:.6,b:.95,d:40,t:new THREE.Vector3(16,1,16)};
+function stallKamera(){
+  kam.b=Math.max(.06,Math.min(1.62,kam.b)); kam.d=Math.max(4,Math.min(130,kam.d));
+  kam.t.x=Math.max(0,Math.min(storlek,kam.t.x)); kam.t.z=Math.max(0,Math.min(storlek,kam.t.z)); kam.t.y=Math.max(0,Math.min(100,kam.t.y));
+  const s=Math.sin(kam.b); camera.position.set(kam.t.x+kam.d*s*Math.sin(kam.a),Math.max(.3,kam.t.y+kam.d*Math.cos(kam.b)),kam.t.z+kam.d*s*Math.cos(kam.a));
+  camera.lookAt(kam.t); camera.updateMatrixWorld(); ritaOm=true; vridSmuts=true;
+}
+function centrera(){
+  const b=new THREE.Box3(); for(const p of bitar){ const [w,d]=matt(p.id,p.r); b.expandByPoint(_p.set(p.x,p.y*PL,p.z)); b.expandByPoint(_p.set(p.x+w,(p.y+BIT[p.id].h)*PL,p.z+d)); }
+  let r=storlek*.5; if(b.isEmpty())kam.t.set(storlek/2,0,storlek/2); else{ b.getCenter(kam.t); r=Math.max(5,b.getSize(new THREE.Vector3()).length()/2); }
+  const v=Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect); kam.d=r/v*(bitar.size?1.1:.95); kam.a=.6; kam.b=1.02; stallKamera();
+}
+function panorera(dx,dy){ const k=2*kam.d*Math.tan(camera.fov*Math.PI/360)/canvas.clientHeight; const e=camera.matrixWorld.elements; kam.t.addScaledVector(_p.set(e[0],e[1],e[2]),-dx*k); kam.t.addScaledVector(_p.set(e[4],e[5],e[6]),dy*k); }
+function storleksandring(){ const r=$('yta').getBoundingClientRect(); if(!r.width||!r.height)return; renderer.setSize(r.width,r.height,false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix(); ritaOm=true; }
+new ResizeObserver(storleksandring).observe($('yta'));
+
+/* ================= peka ================= */
+const stral=new THREE.Raycaster(), mark=new THREE.Plane(new THREE.Vector3(0,1,0),0), _v=new THREE.Vector2();
+function traff(cx,cy){
+  uppdateraHinkar();
+  const r=canvas.getBoundingClientRect(); _v.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1); stral.setFromCamera(_v,camera);
+  const ms=[]; for(const h of hinkar.values())if(h.mesh&&h.lista.length)ms.push(h.mesh);
+  const t=stral.intersectObjects(ms)[0], g=stral.ray.intersectPlane(mark,new THREE.Vector3());
+  if(t&&(!g||stral.ray.origin.y<0||t.distance<=g.distanceTo(stral.ray.origin)+.01)){
+    const p=t.object.userData.h.lista[t.instanceId], n=t.face.normal.clone().applyAxisAngle(_up,-p.r*Math.PI/2);
+    if(t.point.y>(p.y+BIT[p.id].h)*PL+.002)n.set(0,1,0);
+    return {p,q:t.point,n};
+  }
+  if(g&&g.x>=0&&g.z>=0&&g.x<=storlek&&g.z<=storlek)return {p:null,q:g,n:new THREE.Vector3(0,1,0)};
+  return null;
+}
+// Var hamnar biten om man pekar här? Närmaste lediga plats som rör den ruta man pekade på.
+function plats(t,id,r){
+  if(!t)return null;
+  const [w,d]=matt(id,r), h=BIT[id].h, {q,n}=t, sida=Math.abs(n.y)<=.3, ix=sida&&Math.abs(n.x)>=Math.abs(n.z);
+  const lista=(cell,mal,b)=>{ const u=[]; for(let i=cell-b+1;i<=cell;i++)if(i>=0&&i+b<=storlek)u.push([i,Math.abs(i-mal)]); return u; };
+  const fast=(v,s,b)=>s>0?Math.floor(v-.02)+1:Math.ceil(v+.02)-1-b;
+  const xs=ix?[[fast(q.x,n.x,w),0]]:lista(Math.floor(q.x-n.x*.01),q.x-w/2,w), zs=sida&&!ix?[[fast(q.z,n.z,d),0]]:lista(Math.floor(q.z-n.z*.01),q.z-d/2,d);
+  const val=[]; for(const [x,a] of xs)for(const [z,b] of zs)val.push([x,z,a*a+b*b]); val.sort((a,b)=>a[2]-b[2]); val.length=Math.min(val.length,40);
+  const svar=(x,y,z)=>({id,r,x,y,z});
+  if(n.y<-.3){ const y=Math.round(q.y/PL)-h; for(const [x,z] of val)if(ledig(id,r,x,y,z))return svar(x,y,z); return null; }
+  let y0=Math.floor(q.y/PL+(sida?0:.3));
+  if(sida) for(const [x,z] of val)for(let y=y0;y>=0&&ledig(id,r,x,y,z);y--)if(stod(id,r,x,y,z)||under(id,r,x,y,z))return svar(x,y,z);
+  for(let y=Math.max(0,y0);y<MAXH;y++)for(const [x,z] of val)if(ledig(id,r,x,y,z)&&stod(id,r,x,y,z))return svar(x,y,z);
+  return null;
+}
+
+/* ---------- skuggbit (förhandsvisning) ---------- */
+const spokM={ok:mat({transparent:true,opacity:.62,depthWrite:false}),bort:new THREE.MeshBasicMaterial({color:0xff2b1c,transparent:true,opacity:.55,depthWrite:false}),lyft:mat({transparent:true,opacity:.62,depthWrite:false,emissive:0x553300})};
+const spok=new THREE.Group(); spok.matrixAutoUpdate=false; scene.add(spok); let spokP=null;
+function visaSpok(p,f,typ){
+  if(!p&&!spokP)return; spokP=p; spok.clear(); ritaOm=true; if(!p)return;
+  for(const l in geo(p.id)){ let m=spokM[typ]; if(typ!=='bort'&&l==='farg'){ m=m.clone(); m.color.copy(FC[f]); } const o=new THREE.Mesh(geo(p.id)[l],m); o.renderOrder=5; spok.add(o); }
+  matris(spok.matrix,p); if(typ==='bort'){ _M.makeScale(1.02,1.01,1.02); spok.matrix.multiply(_M); } spok.updateMatrixWorld(true);
+}
+
+/* ================= verktyg ================= */
+const VERKTYG=[['bygg','🧱','Bygg'],['flytta','✋','Flytta'],['mala','🎨','Måla'],['hamta','💧','Hämta'],['sudda','🧽','Ta bort']];
+let verktyg='bygg', vald='k2x4', farg=0, vrid=0, kat='klossar', lyft=null, tipsT, vridSmuts=true;
+function tips(t,s=2600){ $('tips').textContent=t; $('tips').classList.remove('bort'); clearTimeout(tipsT); tipsT=setTimeout(()=>$('tips').classList.add('bort'),s); }
+// Lyft bit: borttagen ur världen tills den sätts ner. slapp() lägger tillbaka den.
+function slapp(){ if(lyft){ const p=lyft.p; lyft=null; laggIn(p); } visaSpok(null); vridSmuts=true; }
+function valjVerktyg(v){ slapp(); verktyg=v; for(const b of $('verktyg').children)b.setAttribute('aria-pressed',b.dataset.v===v); vridSmuts=true; }
+const hallen=()=>lyft?{id:lyft.p.id,f:lyft.p.f,r:lyft.r}:{id:vald,f:farg,r:vrid};
+function satt(id,f,r,s){ const p={id,f,r,x:s.x,y:s.y,z:s.z}; if(lyft){ const g=lyft.p; lyft=null; laggIn(g); gor([g],[p]); }else gor([],[p]); fall={p,h:.7}; klick(); visaSpok(null); vridSmuts=true; return p; }
+function tryck(x,y,s){
+  const t=traff(x,y);
+  if(verktyg==='bygg'||lyft){
+    const h=hallen(); s=s||plats(t,h.id,h.r);
+    if(s)satt(h.id,h.f,h.r,s); else if(lyft){ slapp(); tips('Biten är tillbaka där den stod.'); } else tips(t?'Där får biten inte plats. Prova att vrida den eller välj en annan plats.':'Tryck på plattan eller på en annan bit.');
+    return;
+  }
+  if(!t||!t.p)return tips('Tryck på en bit.');
+  const p=t.p;
+  if(verktyg==='sudda'){ gor([p],[]); visaSpok(null); klick(180); }
+  else if(verktyg==='mala'){ if(p.f!==farg){ gor([p],[{...p,f:farg}]); klick(700); if(!geo(p.id).farg)tips('Den här biten har egna färger.'); } }
+  else if(verktyg==='hamta'){ vrid=p.r; valjFarg(p.f); valjVerktyg('bygg'); valjBit(p.id,true); klick(500); tips(BIT[p.id].namn); }
+  else if(verktyg==='flytta'){ taUt(p); lyft={p,r:p.r}; visaSpok(p,p.f,'lyft'); vridSmuts=true; klick(500); tips('Tryck där biten ska stå.'); }
+}
+function snurra(){ if(lyft){ lyft.r=(lyft.r+1)%4; } else vrid=(vrid+1)%4; vridSmuts=true; klick(600); if(mus)svava(...mus); }
+
+/* ---------- pekare: ett finger snurrar eller trycker, två fingrar zoomar och flyttar ---------- */
+const fing=new Map(); let gest=null, mus=null, hallT;
+function svava(x,y){
+  if(verktyg==='bygg'||lyft){ const h=hallen(),s=plats(traff(x,y),h.id,h.r); visaSpok(s,h.f,lyft?'lyft':'ok'); return s; }
+  const t=traff(x,y); visaSpok(t&&t.p,0,verktyg==='sudda'?'bort':'lyft'); if(t&&t.p&&verktyg!=='sudda')spok.children.forEach(o=>{ o.material.color.copy(o.geometry===geo(t.p.id).farg?FC[verktyg==='mala'?farg:t.p.f]:vit); });
+}
+const par2=()=>{ const [a,b]=[...fing.values()]; return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}; };
+canvas.addEventListener('pointerdown',e=>{
+  try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
+  fing.set(e.pointerId,{x:e.clientX,y:e.clientY}); clearTimeout(hallT);
+  if(fing.size===2){ if(gest&&gest.typ==='sikta')visaSpok(null); gest={typ:'nyp',...par2()}; return; }
+  if(fing.size>2)return;
+  gest={typ:'vanta',x:e.clientX,y:e.clientY,knapp:e.button,touch:e.pointerType!=='mouse'};
+  if(gest.touch&&(verktyg==='bygg'||lyft))hallT=setTimeout(()=>{ if(gest&&gest.typ==='vanta'){ gest.typ='sikta'; gest.s=svava(gest.x,gest.y-55); tips('Dra dit biten ska och släpp.'); } },320);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse')mus=[e.clientX,e.clientY];
+  const f=fing.get(e.pointerId);
+  if(!f){ if(e.pointerType==='mouse')svava(e.clientX,e.clientY); return; }
+  const dx=e.clientX-f.x,dy=e.clientY-f.y; f.x=e.clientX; f.y=e.clientY; if(!gest)return;
+  if(gest.typ==='nyp'){ if(fing.size!==2)return; const n=par2(); kam.d*=gest.d/n.d; panorera(n.x-gest.x,n.y-gest.y); Object.assign(gest,n); stallKamera(); return; }
+  if(gest.typ==='vanta'&&Math.hypot(e.clientX-gest.x,e.clientY-gest.y)>9){ gest.typ=gest.knapp===2||gest.knapp===1||e.shiftKey?'pan':'snurra'; clearTimeout(hallT); if(!lyft)visaSpok(null); }
+  if(gest.typ==='sikta')gest.s=svava(e.clientX,e.clientY-55);
+  else if(gest.typ==='snurra'){ kam.a-=dx*.008; kam.b-=dy*.008; stallKamera(); }
+  else if(gest.typ==='pan'){ panorera(dx,dy); stallKamera(); }
+});
+function slut(e){
+  if(!fing.delete(e.pointerId))return; clearTimeout(hallT); const g=gest;
+  if(fing.size){ if(g&&g.typ==='nyp')gest={typ:'klar'}; return; }
+  gest=null; if(e.type==='pointercancel'){ if(!lyft)visaSpok(null); return; } if(!g)return;
+  if(g.typ==='vanta'&&g.knapp===0)tryck(g.x,g.y);
+  else if(g.typ==='sikta'){ if(g.s)tryck(g.x,g.y,g.s); else{ visaSpok(null); if(lyft)visaSpok(lyft.p,lyft.p.f,'lyft'); } }
+  if(mus&&e.pointerType==='mouse')svava(...mus);
+}
+canvas.addEventListener('pointerup',slut); canvas.addEventListener('pointercancel',slut);
+canvas.addEventListener('pointerleave',()=>{ mus=null; if(!lyft&&!fing.size)visaSpok(null); });
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); kam.d*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); stallKamera(); },{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  if(!$('fraga').hidden||!$('menylager').hidden){ if(e.key==='Escape'){ if(!$('fraga').hidden)svara(null); else $('menylager').hidden=true; } return; }
+  const k=e.key.toLowerCase();
+  if(e.ctrlKey||e.metaKey){ if(k==='z'){ e.preventDefault(); e.shiftKey?gorOm():angra(); } else if(k==='y'){ e.preventDefault(); gorOm(); } else if(k==='s'){ e.preventDefault(); spara(); } return; }
+  if(k==='r')snurra(); else if(k==='escape')valjVerktyg('bygg'); else if(k>='1'&&k<='5')valjVerktyg(VERKTYG[k-1][0]);
+  else if(k.startsWith('arrow')&&!e.target.closest('.lada')){ e.preventDefault(); kam.a+=k==='arrowleft'?-.12:k==='arrowright'?.12:0; kam.b+=k==='arrowup'?-.1:k==='arrowdown'?.1:0; stallKamera(); }
+});
+
+/* ================= ljud ================= */
+let ac; function klick(f=0){ if(!ljudPa)return; try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended')ac.resume(); const t=ac.currentTime;
+  const ton=(fr,s,l,v)=>{ const o=ac.createOscillator(),g=ac.createGain(); o.type='triangle'; o.frequency.setValueAtTime(fr,s); o.frequency.exponentialRampToValueAtTime(fr*.6,s+l); g.gain.setValueAtTime(v,s); g.gain.exponentialRampToValueAtTime(.001,s+l); o.connect(g).connect(ac.destination); o.start(s); o.stop(s+l); };
+  if(f)ton(f,t,.08,.12); else{ ton(1500+Math.random()*300,t+.08,.03,.22); ton(420,t+.1,.06,.25); } }catch(e){} }
+
+/* ================= lådan med bitar ================= */
+const mini=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); mini.setSize(132,132,false);
+const mScen=new THREE.Scene(), mKam=new THREE.PerspectiveCamera(28,1,.1,200), mGrupp=new THREE.Group(); { const s=new THREE.DirectionalLight(0xffffff,.5); s.position.set(3,6,5); mScen.add(new THREE.HemisphereLight(0xffffff,0xa9b8c4,.75),s,mGrupp); }
+const mMat={}; for(const k in MAT)mMat[k]=MAT[k].clone();
+function ritaMini(cv,id,f,a,b){
+  mGrupp.clear(); let r=0,cy=0; const g=geo(id), box=new THREE.Box3();
+  for(const l in g){ const m=mMat[matFor(l,f)].clone(); if(l==='farg')m.color.copy(FC[f]); mGrupp.add(new THREE.Mesh(g[l],m)); box.union(g[l].boundingBox); }
+  cy=(box.min.y+box.max.y)/2; r=box.getSize(new THREE.Vector3()).length()/2; const d=r/Math.sin(14*Math.PI/180)*.97;
+  mKam.position.set(d*Math.sin(b)*Math.sin(a),cy+d*Math.cos(b),d*Math.sin(b)*Math.cos(a)); mKam.lookAt(0,cy,0); mini.render(mScen,mKam); mGrupp.children.forEach(o=>o.material.dispose());
+  const c=cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); c.drawImage(mini.domElement,0,0,cv.width,cv.height);
+}
+// Små bilder ritas några i taget så att sidan inte hackar.
+let ko=[]; function minibilder(){ ko=[...$('bitar').children]; ritaOm=true; }
+function fyllBitar(){
+  $('bitar').textContent=''; for(const b of BITAR)if(b.kat===kat){ const k=document.createElement('button'); k.className='bit'; k.dataset.id=b.id; k.title=b.namn; k.setAttribute('aria-label',b.namn); const c=document.createElement('canvas'); c.width=c.height=132; k.append(c,b.kort); k.onclick=()=>{ if(verktyg!=='bygg')valjVerktyg('bygg'); valjBit(b.id); tips(b.namn,1400); }; $('bitar').append(k); }
+  $('bitar').scrollTo(0,0); minibilder(); markera();
+}
+function markera(){ for(const k of $('bitar').children)k.setAttribute('aria-pressed',k.dataset.id===vald); for(const k of $('kat').children)k.setAttribute('aria-pressed',k.dataset.k===kat); [...$('farger').children].forEach((k,i)=>k.setAttribute('aria-pressed',i===farg)); }
+function valjBit(id,visa){ vald=id; if(visa&&kat!==BIT[id].kat){ kat=BIT[id].kat; fyllBitar(); } markera(); vridSmuts=true; if(visa){ const k=$('bitar').querySelector('[aria-pressed=true]'); if(k)k.scrollIntoView({block:'nearest',inline:'nearest'}); } ritaOm=true; }
+function valjFarg(i){ farg=i; markera(); minibilder(); vridSmuts=true; }
+for(const [k,i,n] of KATEGORIER){ const b=document.createElement('button'); b.className='kn'; b.dataset.k=k; b.textContent=i+' '+n; b.onclick=()=>{ kat=k; fyllBitar(); }; $('kat').append(b); }
+FARGER.forEach((f,i)=>{ const b=document.createElement('button'); b.className='f '+f.typ; b.style.backgroundColor=f.hex; b.title=f.namn; b.setAttribute('aria-label',f.namn); b.onclick=()=>valjFarg(i); $('farger').append(b); });
+for(const [v,i,n] of VERKTYG){ const b=document.createElement('button'); b.className='kn'; b.dataset.v=v; b.innerHTML=i+'<small>'+n+'</small>'; b.onclick=()=>{ valjVerktyg(v); if(v!=='bygg')tips({flytta:'Tryck på biten du vill flytta.',mala:'Välj färg och tryck på en bit.',hamta:'Tryck på en bit för att få en likadan.',sudda:'Tryck på biten du vill ta bort.'}[v]); }; $('verktyg').append(b); }
+$('vrid').onclick=snurra; $('centrera').onclick=centrera; $('angra').onclick=angra; $('gorom').onclick=gorOm;
+
+/* ================= spara, öppna och dela ================= */
+let svara=()=>{};
+function fraga(rubrik,text,val,namn){ return new Promise(ok=>{
+  $('fragaH').textContent=rubrik; $('fragaP').textContent=text; $('fragaP').hidden=!text; const i=$('fragaI'); i.hidden=namn===undefined; i.value=namn||''; $('fragaK').textContent='';
+  svara=v=>{ $('fraga').hidden=true; i.onkeydown=null; ok(v===null?null:namn===undefined?v:i.value.trim()||'Mitt bygge'); };
+  for(const [t,v,k] of val){ const b=document.createElement('button'); b.className='kn '+(k||''); b.textContent=t; b.onclick=()=>svara(v); $('fragaK').append(b); }
+  i.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); svara(1); } };
+  $('fraga').hidden=false; if(namn!==undefined){ i.focus(); i.select(); } }); }
+function bild(){
+  visaSpok(null); if(fall){ fall=null; for(const h of hinkar.values())h.smuts=true; } uppdateraHinkar(); const a=kam.a,b=kam.b,d=kam.d,t=kam.t.clone(); centrera(); renderer.render(scene,camera);
+  const c=document.createElement('canvas'); c.width=320; c.height=240; const W=canvas.width,H=canvas.height,s=Math.min(W/4,H/3); c.getContext('2d').drawImage(canvas,(W-s*4)/2,(H-s*3)/2,s*4,s*3,0,0,320,240);
+  kam.a=a; kam.b=b; kam.d=d; kam.t.copy(t); stallKamera(); return c.toDataURL('image/jpeg',.75);
+}
+async function spara(ny){
+  slapp(); if(!bitar.size){ tips('Bygg något först, sedan kan du spara.'); return false; }
+  const lista=las(LS,[]); let post=!ny&&lista.find(b=>b.id===nu.id);
+  if(!post){ const n=await fraga(ny?'Spara som nytt bygge':'Vad heter bygget?','',[['💾 Spara',1,'ja'],['Avbryt',null]],nu.namn==='Nytt bygge'?'Mitt bygge '+(lista.length+1):ny?nu.namn+' 2':nu.namn); if(n===null)return false; post={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),namn:n}; lista.unshift(post); }
+  post.tid=Date.now(); post.kod=koda(); post.antal=bitar.size; post.bild=bild();
+  if(!skriv(LS,lista)){ await fraga('Det gick inte att spara','Minnet på den här enheten är fullt eller avstängt. Ta bort ett gammalt bygge, eller dela bygget som länk.',[['OK',1,'ja']]); return false; }
+  nu={id:post.id,namn:post.namn}; andrat=false; autosparaNu(); knappar(); klick(800); tips('💾 '+post.namn+' är sparat!'); return true;
+}
+async function farByta(){ if(!andrat||!bitar.size)return true; const v=await fraga('Spara först?','Du har ändrat "'+nu.namn+'" sedan du sparade.',[['💾 Spara','ja','ja'],['Spara inte','nej','fara'],['Avbryt',null]]); return v==='ja'?spara():v==='nej'; }
+const oppna=async(d,info,ar)=>{ if(!d){ tips('Bygget gick inte att öppna.'); return; } if(!await farByta())return; $('menylager').hidden=true; const m=ladda(d,info,ar); if(m)tips(m+' bitar kunde inte läsas in.',4000); };
+function visaMeny(){
+  slapp(); const lista=las(LS,[]), g=$('byggen'); g.textContent=lista.length?'':'Inga sparade byggen än. Tryck på 💾 när du har byggt något.';
+  for(const b of lista){
+    const k=document.createElement('div'); k.className='bygge'; const o=document.createElement('button'); o.className='oppna'; const i=document.createElement('img'); i.alt=''; if(/^data:image\/jpeg/.test(b.bild))i.src=b.bild; const s=document.createElement('span'); s.textContent=b.namn; const m=document.createElement('small'); m.textContent=b.antal+' bitar, '+new Date(b.tid).toLocaleDateString('sv-SE'); o.append(i,s,m); o.onclick=()=>oppna(avkoda(b.kod),{id:b.id,namn:b.namn});
+    const r=document.createElement('div'); r.className='knappar'; const n=document.createElement('button'); n.className='kn'; n.textContent='✏️ Namn'; n.onclick=async()=>{ const v=await fraga('Byt namn','',[['Spara',1,'ja'],['Avbryt',null]],b.namn); if(v===null)return; const l=las(LS,[]),x=l.find(y=>y.id===b.id); if(x){ x.namn=v; skriv(LS,l); } if(nu.id===b.id){ nu.namn=v; knappar(); autospara(); } visaMeny(); };
+    const t=document.createElement('button'); t.className='kn fara'; t.textContent='🗑️ Ta bort'; t.onclick=async()=>{ if(await fraga('Ta bort "'+b.namn+'"?','Det går inte att ångra.',[['Ta bort',1,'fara'],['Behåll',null,'ja']])){ skriv(LS,las(LS,[]).filter(y=>y.id!==b.id)); if(nu.id===b.id){ nu.id=null; andrat=true; knappar(); autospara(); } visaMeny(); } };
+    r.append(n,t); k.append(o,r); g.append(k);
+  }
+  $('underlag').textContent=$('storlek').textContent='';
+  for(const u in UNDERLAG)valknapp('underlag',UNDERLAG[u][0],u===underlag,()=>{ underlag=u; });
+  for(const [n,t] of [[16,'Liten 16×16'],[32,'Mellan 32×32'],[48,'Stor 48×48']])valknapp('storlek',t,n===storlek,()=>{
+    const f=Math.trunc((n-storlek)/2), alla=[...bitar], nya=alla.map(p=>({...p,x:p.x+f,z:p.z+f}));
+    if(nya.some(p=>{ const [w,d]=matt(p.id,p.r); return p.x<0||p.z<0||p.x+w>n||p.z+d>n; })){ tips('Bygget får inte plats på den plattan.'); return false; }
+    alla.forEach(taUt); storlek=n; nya.forEach(laggIn); historik=[]; framat=[]; byggPlatta(); centrera(); });
+  $('ljud').textContent=ljudPa?'🔊 Ljud på':'🔇 Ljud av'; $('menylager').hidden=false;
+}
+function valknapp(id,t,pa,f){ const b=document.createElement('button'); b.className='kn'; b.textContent=t; b.setAttribute('aria-pressed',pa); b.onclick=()=>{ $('menylager').hidden=true; if(f()===false)return; byggPlatta(); andrat=true; autospara(); knappar(); }; $(id).append(b); }
+for(const e of EXEMPEL){ const b=document.createElement('button'); b.className='kn'; b.textContent=e.ikon+' '+e.namn; b.onclick=()=>oppna({storlek:32,underlag:e.und,bitar:e.b.map(([id,f,x,y,z,r])=>({id,f,x,y,z,r}))},{id:null,namn:e.namn}); $('exempel').append(b); }
+$('spara').onclick=()=>spara(); $('meny').onclick=visaMeny; $('kopia').onclick=()=>{ $('menylager').hidden=true; spara(true); };
+$('ny').onclick=()=>oppna({storlek,underlag,bitar:[]},{id:null,namn:'Nytt bygge'});
+document.querySelector('[data-stang]').onclick=()=>{ $('menylager').hidden=true; };
+$('menylager').onclick=e=>{ if(e.target===$('menylager'))$('menylager').hidden=true; };
+$('ljud').onclick=()=>{ ljudPa=!ljudPa; skriv('klossverkstan-ljud',ljudPa?1:2); $('ljud').textContent=ljudPa?'🔊 Ljud på':'🔇 Ljud av'; klick(); };
+$('dela').onclick=async()=>{
+  $('menylager').hidden=true; if(!bitar.size)return tips('Bygg något först, sedan kan du dela det.');
+  const url=location.href.split('#')[0]+'#b='+encodeURIComponent(nu.namn)+'!'+koda();
+  try{ if(navigator.share){ await navigator.share({title:nu.namn,url}); return; } await navigator.clipboard.writeText(url); tips('Länken är kopierad. Öppna den på en annan skärm för att se bygget.',4500); }
+  catch(e){ if(e.name!=='AbortError')tips('Det gick inte att dela länken här.'); }
+};
+async function franLank(){
+  const m=/^#b=([^!]*)!(.+)$/.exec(location.hash); if(!m)return false; history.replaceState(null,'',location.pathname+location.search);
+  let namn='Delat bygge'; try{ namn=decodeURIComponent(m[1]).slice(0,40)||namn; }catch(e){}
+  await oppna(avkoda(m[2]),{id:null,namn},true); return true;
+}
+addEventListener('hashchange',franLank);
+
+/* ================= start ================= */
+function loop(){
+  requestAnimationFrame(loop);
+  if(fall){ fall.h=Math.max(0,fall.h-.09); for(const [k] of hinkNamn(fall.p)){ const h=hinkar.get(k); if(h)h.smuts=true; } if(!fall.h)fall=null; skugga(); }
+  for(let i=0;i<4&&ko.length;i++){ const k=ko.shift(); if(k.isConnected)ritaMini(k.firstChild,k.dataset.id,farg,.6,1.05); }
+  if(vridSmuts){ vridSmuts=false; const h=hallen(); ritaMini($('vrid').firstChild,h.id,h.f,kam.a+h.r*Math.PI/2,Math.min(1.25,Math.max(.5,kam.b))); }
+  if(!ritaOm)return; ritaOm=false; uppdateraHinkar(); renderer.render(scene,camera);
+}
+storleksandring(); byggPlatta(); valjVerktyg('bygg'); fyllBitar(); valjFarg(0); centrera(); knappar();
+{ const s=las(NU,null), d=s&&avkoda(s.kod); if(d)ladda(d,{id:s.id||null,namn:String(s.namn||'Nytt bygge')},s.andrat); }
+franLank().then(l=>{ if(!l&&!bitar.size)tips('Välj en bit och tryck där den ska sitta. Dra för att snurra, nyp för att zooma.',9000); });
+loop();
+window.__kloss={bitar,rum,kam,plats,traff,ledig,ladda,koda,avkoda,geo,camera,stallKamera,laggIn,get lage(){ return {verktyg,vald,farg,vrid,lyft,storlek,andrat,nu}; }};
+</script>
+</body>
+</html>
