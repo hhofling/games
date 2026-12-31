@@ -31,11 +31,14 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--accent); outlin
 .verktyg .kn{flex-direction:column; gap:0; width:62px; min-height:50px; padding:2px; font-size:1.25rem; line-height:1.1}
 .verktyg small{font-size:.75rem}
 .kn[aria-pressed="true"]{background:var(--accent); border-color:#a8430f; color:#2b1000}
+#ruta{position:absolute; border:3px dashed #fff; outline:2px solid #d1009f; background:rgba(255,43,214,.18); border-radius:6px; pointer-events:none}
+#urval{display:flex; flex-wrap:wrap; gap:6px; max-width:calc(100vw - 90px)}
 .hall{position:absolute; left:calc(env(safe-area-inset-left,0px) + 8px); bottom:10px; display:flex; gap:8px; align-items:flex-end}
 #vrid{padding:4px 8px; font-size:.85rem; flex-direction:column; gap:0}
 #vrid canvas{width:66px; height:66px; display:block}
 #tips{position:absolute; left:50%; bottom:112px; transform:translateX(-50%); width:max-content; max-width:min(420px,calc(100% - 24px)); padding:8px 14px; border-radius:14px; background:rgba(18,50,74,.9); color:#fff; font-weight:500; text-align:center; pointer-events:none; transition:opacity .25s}
 #tips.bort{opacity:0}
+#yta.markerar #tips{bottom:auto; top:calc(env(safe-area-inset-top,0px) + 66px); left:10px; transform:none; max-width:min(420px,calc(100% - 160px))}
 .lada{order:2; background:var(--card); border-top:4px solid var(--edge); padding:6px env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 6px) env(safe-area-inset-left,0px); display:flex; flex-direction:column; gap:6px; min-width:0}
 .rad{display:flex; gap:6px; overflow-x:auto; padding:3px 8px; scrollbar-width:none; flex:none}
 .rad::-webkit-scrollbar{display:none}
@@ -58,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--accent); outlin
   #bitar{flex:1; min-height:0; grid-auto-flow:row; grid-template-rows:none; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); grid-auto-rows:84px}
 }
 @media (orientation:landscape) and (min-height:600px){#farger{flex-wrap:wrap; justify-content:center} .f{width:36px; height:36px}}
-@media (max-height:480px){.verktyg{top:58px; gap:3px} .verktyg .kn{min-height:44px; font-size:1.05rem} #farger{padding-block:2px} #tips{bottom:12px; max-width:50%}}
+@media (max-height:480px){.verktyg{top:58px; gap:4px; display:grid; grid-template-columns:auto auto} #urval{max-width:calc(100vw - 480px)} .verktyg .kn{min-height:44px; font-size:1.05rem} #farger{padding-block:2px} #tips{bottom:12px; max-width:50%}}
 @media (max-width:520px){.topp .t{display:none}}
 .lager{position:fixed; inset:0; z-index:20; overflow:auto; background:rgba(18,50,74,.45); padding:calc(env(safe-area-inset-top,0px) + 60px) 14px 24px}
 .kort{max-width:760px; margin:0 auto; background:var(--card); border:4px solid var(--edge); border-radius:22px; padding:16px 18px; box-shadow:0 6px 0 var(--shadow)}
@@ -102,7 +105,15 @@ input[type=text]{width:100%; min-height:50px; font:600 1.15rem var(--font); colo
   <div class="hall">
     <button class="kn" id="vrid" title="Vrid biten (R)"><canvas width="132" height="132"></canvas>🔄 Vrid</button>
     <button class="kn" id="centrera" aria-label="Visa hela bygget" title="Visa hela bygget">🎯</button>
+    <div id="urval" hidden>
+      <button class="kn fara" id="uBort"></button>
+      <button class="kn" id="uMala">🎨 Måla</button>
+      <button class="kn" id="uAllt" aria-label="Markera allt">✅ Allt</button>
+      <button class="kn" id="uInget" aria-label="Avmarkera">✖ Inget</button>
+      <button class="kn fara" id="uOm">🧹 Börja om</button>
+    </div>
   </div>
+  <div id="ruta" hidden></div>
   <div id="tips" class="bort" role="status"></div>
 </div>
 <div class="lada">
@@ -116,6 +127,7 @@ input[type=text]{width:100%; min-height:50px; font:600 1.15rem var(--font); colo
   <div class="knappar">
     <button class="kn ja" data-stang>▶ Fortsätt bygga</button>
     <button class="kn" id="ny">✨ Nytt bygge</button>
+    <button class="kn fara" id="borjaom">🧹 Börja om</button>
     <button class="kn" id="kopia">📄 Spara som ny</button>
     <button class="kn" id="dela">📤 Dela som länk</button>
     <button class="kn" id="ljud"></button>
@@ -147,7 +159,7 @@ function geo(id){ if(!geoCache[id]){ const b=BIT[id], g=new Rit(); b.rita(g); ge
 const mat=(o,K=THREE.MeshPhongMaterial)=>new K(Object.assign({vertexColors:true},o));
 const glasM={transparent:true,opacity:.5,depthWrite:false,shininess:120,specular:0x888888};
 const MAT={fast:mat({shininess:55,specular:0x2a2a2a}), metall:mat({shininess:35,specular:0xb0b0b0}), lyser:mat({},THREE.MeshBasicMaterial), glas:mat(glasM)};
-const vit=new THREE.Color('#fff'), FC=FARGER.map(f=>new THREE.Color(f.hex));
+const vit=new THREE.Color('#fff'), MARK=new THREE.Color('#ff2bd6'), _c=new THREE.Color(), FC=FARGER.map(f=>new THREE.Color(f.hex));
 const matFor=(lager,f)=>lager==='farg'?FARGER[f].typ:lager==='fast'?'fast':'glas';
 
 /* ================= scen ================= */
@@ -180,7 +192,7 @@ let ritaOm=true; const skugga=()=>{ renderer.shadowMap.needsUpdate=true; ritaOm=
 
 /* ================= världen ================= */
 // En satt bit: {id,f,x,y,z,r}. x,z = hörnet i knoppar, y i plattor, r = kvartsvarv.
-const bitar=new Set(), rum=new Map(), hinkar=new Map();
+const valda=new Set(), bitar=new Set(), rum=new Map(), hinkar=new Map();
 const nyckel=(x,y,z)=>x+z*64+y*4096;
 const matt=(id,r)=>r&1?[BIT[id].d,BIT[id].w]:[BIT[id].w,BIT[id].d];
 const cellCache={};
@@ -213,7 +225,7 @@ function uppdateraHinkar(){
       h.mesh.frustumCulled=false; h.mesh.castShadow=h.m!=='glas'&&h.m!=='lyser'; h.mesh.receiveShadow=h.m!=='glas'; h.mesh.userData.h=h; scene.add(h.mesh);
     }
     h.mesh.count=n; h.mesh.visible=n>0;
-    h.lista.forEach((p,i)=>{ h.mesh.setMatrixAt(i,matris(_M,p,fall&&fall.p===p?fall.h:0)); h.mesh.setColorAt(i,h.l==='farg'?FC[p.f]:vit); });
+    h.lista.forEach((p,i)=>{ h.mesh.setMatrixAt(i,matris(_M,p,fall&&fall.p===p?fall.h:0)); _c.copy(h.l==='farg'?FC[p.f]:vit); if(valda.has(p))_c.lerp(MARK,.7); h.mesh.setColorAt(i,_c); });
     h.mesh.instanceMatrix.needsUpdate=true; h.mesh.instanceColor.needsUpdate=true;
   }
 }
@@ -305,12 +317,22 @@ function visaSpok(p,f,typ){
 }
 
 /* ================= verktyg ================= */
-const VERKTYG=[['bygg','🧱','Bygg'],['flytta','✋','Flytta'],['mala','🎨','Måla'],['hamta','💧','Hämta'],['sudda','🧽','Ta bort']];
+const VERKTYG=[['bygg','🧱','Bygg'],['flytta','✋','Flytta'],['mala','🎨','Måla'],['hamta','💧','Hämta'],['sudda','🧽','Ta bort'],['markera','🔲','Markera']];
 let verktyg='bygg', vald='k2x4', farg=0, vrid=0, kat='klossar', lyft=null, tipsT, vridSmuts=true;
 function tips(t,s=2600){ $('tips').textContent=t; $('tips').classList.remove('bort'); clearTimeout(tipsT); tipsT=setTimeout(()=>$('tips').classList.add('bort'),s); }
 // Lyft bit: borttagen ur världen tills den sätts ner. slapp() lägger tillbaka den.
-function slapp(){ if(lyft){ const p=lyft.p; lyft=null; laggIn(p); } visaSpok(null); vridSmuts=true; }
-function valjVerktyg(v){ slapp(); verktyg=v; for(const b of $('verktyg').children)b.setAttribute('aria-pressed',b.dataset.v===v); vridSmuts=true; }
+function slapp(){ if(lyft){ const p=lyft.p; lyft=null; laggIn(p); } if(valda.size)markeraBitar([]); visaSpok(null); vridSmuts=true; }
+// Markering: dra en ruta eller tryck på bitar. Allt i rutan följer med, även bitar som skyms.
+function markeraBitar(l){ valda.clear(); l.forEach(p=>valda.add(p)); for(const h of hinkar.values())h.smuts=true; ritaOm=true; urvalKnappar(); }
+function urvalKnappar(){ $('uBort').textContent='🗑️ Ta bort '+valda.size; $('uBort').disabled=$('uMala').disabled=$('uInget').disabled=!valda.size; }
+function iRutan(x0,y0,x1,y1){
+  const r=canvas.getBoundingClientRect(),u=[]; for(const p of bitar){ const [w,d]=matt(p.id,p.r); _p.set(p.x+w/2,(p.y+BIT[p.id].h/2)*PL,p.z+d/2).project(camera); const x=r.left+(_p.x+1)/2*r.width,y=r.top+(1-_p.y)/2*r.height; if(_p.z<1&&x>=x0&&x<=x1&&y>=y0&&y<=y1)u.push(p); } return u;
+}
+function visaRuta(g){ const e=$('ruta'); e.hidden=!g; if(!g)return; const r=$('yta').getBoundingClientRect(); e.style.left=Math.min(g.x,g.x2)-r.left+'px'; e.style.top=Math.min(g.y,g.y2)-r.top+'px'; e.style.width=Math.abs(g.x-g.x2)+'px'; e.style.height=Math.abs(g.y-g.y2)+'px'; }
+function taBortValda(){ const l=[...valda]; if(!l.length)return; markeraBitar([]); gor(l,[]); klick(180); tips(l.length+(l.length===1?' bit borttagen.':' bitar borttagna.')+' Tryck på ↩️ om du ångrar dig.'); }
+function malaValda(){ const l=[...valda]; if(!l.length)return; markeraBitar([]); gor(l,l.map(p=>({...p,f:farg}))); klick(700); }
+function borjaOm(){ slapp(); $('menylager').hidden=true; if(!bitar.size)return tips('Plattan är redan tom.'); gor([...bitar],[]); klick(180); tips('Plattan är tom. Tryck på ↩️ om du ångrar dig.',5000); }
+function valjVerktyg(v){ slapp(); verktyg=v; $('urval').hidden=v!=='markera'; $('yta').classList.toggle('markerar',v==='markera'); $('vrid').hidden=v==='markera'; urvalKnappar(); for(const b of $('verktyg').children)b.setAttribute('aria-pressed',b.dataset.v===v); vridSmuts=true; }
 const hallen=()=>lyft?{id:lyft.p.id,f:lyft.p.f,r:lyft.r}:{id:vald,f:farg,r:vrid};
 function satt(id,f,r,s){ const p={id,f,r,x:s.x,y:s.y,z:s.z}; if(lyft){ const g=lyft.p; lyft=null; laggIn(g); gor([g],[p]); }else gor([],[p]); fall={p,h:.7}; klick(); visaSpok(null); vridSmuts=true; return p; }
 function tryck(x,y,s){
@@ -322,7 +344,8 @@ function tryck(x,y,s){
   }
   if(!t||!t.p)return tips('Tryck på en bit.');
   const p=t.p;
-  if(verktyg==='sudda'){ gor([p],[]); visaSpok(null); klick(180); }
+  if(verktyg==='markera'){ const l=new Set(valda); l.delete(p)||l.add(p); markeraBitar([...l]); klick(500); }
+  else if(verktyg==='sudda'){ gor([p],[]); visaSpok(null); klick(180); }
   else if(verktyg==='mala'){ if(p.f!==farg){ gor([p],[{...p,f:farg}]); klick(700); if(!geo(p.id).farg)tips('Den här biten har egna färger.'); } }
   else if(verktyg==='hamta'){ vrid=p.r; valjFarg(p.f); valjVerktyg('bygg'); valjBit(p.id,true); klick(500); tips(BIT[p.id].namn); }
   else if(verktyg==='flytta'){ taUt(p); lyft={p,r:p.r}; visaSpok(p,p.f,'lyft'); vridSmuts=true; klick(500); tips('Tryck där biten ska stå.'); }
@@ -335,11 +358,11 @@ function svava(x,y){
   if(verktyg==='bygg'||lyft){ const h=hallen(),s=plats(traff(x,y),h.id,h.r); visaSpok(s,h.f,lyft?'lyft':'ok'); return s; }
   const t=traff(x,y); visaSpok(t&&t.p,0,verktyg==='sudda'?'bort':'lyft'); if(t&&t.p&&verktyg!=='sudda')spok.children.forEach(o=>{ o.material.color.copy(o.geometry===geo(t.p.id).farg?FC[verktyg==='mala'?farg:t.p.f]:vit); });
 }
-const par2=()=>{ const [a,b]=[...fing.values()]; return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}; };
+const par2=()=>{ const [a,b]=[...fing.values()]; return {v:Math.atan2(b.y-a.y,b.x-a.x),x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}; };
 canvas.addEventListener('pointerdown',e=>{
   try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
   fing.set(e.pointerId,{x:e.clientX,y:e.clientY}); clearTimeout(hallT);
-  if(fing.size===2){ if(gest&&gest.typ==='sikta')visaSpok(null); gest={typ:'nyp',...par2()}; return; }
+  if(fing.size===2){ if(gest&&gest.typ==='sikta')visaSpok(null); visaRuta(null); gest={typ:'nyp',...par2()}; return; }
   if(fing.size>2)return;
   gest={typ:'vanta',x:e.clientX,y:e.clientY,knapp:e.button,touch:e.pointerType!=='mouse'};
   if(gest.touch&&(verktyg==='bygg'||lyft))hallT=setTimeout(()=>{ if(gest&&gest.typ==='vanta'){ gest.typ='sikta'; gest.s=svava(gest.x,gest.y-55); tips('Dra dit biten ska och släpp.'); } },320);
@@ -349,17 +372,19 @@ canvas.addEventListener('pointermove',e=>{
   const f=fing.get(e.pointerId);
   if(!f){ if(e.pointerType==='mouse')svava(e.clientX,e.clientY); return; }
   const dx=e.clientX-f.x,dy=e.clientY-f.y; f.x=e.clientX; f.y=e.clientY; if(!gest)return;
-  if(gest.typ==='nyp'){ if(fing.size!==2)return; const n=par2(); kam.d*=gest.d/n.d; panorera(n.x-gest.x,n.y-gest.y); Object.assign(gest,n); stallKamera(); return; }
-  if(gest.typ==='vanta'&&Math.hypot(e.clientX-gest.x,e.clientY-gest.y)>9){ gest.typ=gest.knapp===2||gest.knapp===1||e.shiftKey?'pan':'snurra'; clearTimeout(hallT); if(!lyft)visaSpok(null); }
+  if(gest.typ==='nyp'){ if(fing.size!==2)return; const n=par2(); kam.d*=gest.d/n.d; if(verktyg==='markera')kam.a+=Math.atan2(Math.sin(n.v-gest.v),Math.cos(n.v-gest.v)); panorera(n.x-gest.x,n.y-gest.y); Object.assign(gest,n); stallKamera(); return; }
+  if(gest.typ==='vanta'&&Math.hypot(e.clientX-gest.x,e.clientY-gest.y)>9){ gest.typ=verktyg==='markera'?(gest.knapp===0?'ruta':'snurra'):gest.knapp===2||gest.knapp===1||e.shiftKey?'pan':'snurra'; clearTimeout(hallT); if(!lyft)visaSpok(null); }
   if(gest.typ==='sikta')gest.s=svava(e.clientX,e.clientY-55);
+  else if(gest.typ==='ruta'){ gest.x2=e.clientX; gest.y2=e.clientY; visaRuta(gest); }
   else if(gest.typ==='snurra'){ kam.a-=dx*.008; kam.b-=dy*.008; stallKamera(); }
   else if(gest.typ==='pan'){ panorera(dx,dy); stallKamera(); }
 });
 function slut(e){
   if(!fing.delete(e.pointerId))return; clearTimeout(hallT); const g=gest;
   if(fing.size){ if(g&&g.typ==='nyp')gest={typ:'klar'}; return; }
-  gest=null; if(e.type==='pointercancel'){ if(!lyft)visaSpok(null); return; } if(!g)return;
+  gest=null; visaRuta(null); if(e.type==='pointercancel'){ if(!lyft)visaSpok(null); return; } if(!g)return;
   if(g.typ==='vanta'&&g.knapp===0)tryck(g.x,g.y);
+  else if(g.typ==='ruta'){ const l=iRutan(Math.min(g.x,g.x2),Math.min(g.y,g.y2),Math.max(g.x,g.x2),Math.max(g.y,g.y2)); markeraBitar([...valda,...l]); if(l.length)klick(500); else tips('Inga bitar i rutan.'); }
   else if(g.typ==='sikta'){ if(g.s)tryck(g.x,g.y,g.s); else{ visaSpok(null); if(lyft)visaSpok(lyft.p,lyft.p.f,'lyft'); } }
   if(mus&&e.pointerType==='mouse')svava(...mus);
 }
@@ -372,7 +397,8 @@ addEventListener('keydown',e=>{
   if(!$('fraga').hidden||!$('menylager').hidden){ if(e.key==='Escape'){ if(!$('fraga').hidden)svara(null); else $('menylager').hidden=true; } return; }
   const k=e.key.toLowerCase();
   if(e.ctrlKey||e.metaKey){ if(k==='z'){ e.preventDefault(); e.shiftKey?gorOm():angra(); } else if(k==='y'){ e.preventDefault(); gorOm(); } else if(k==='s'){ e.preventDefault(); spara(); } return; }
-  if(k==='r')snurra(); else if(k==='escape')valjVerktyg('bygg'); else if(k>='1'&&k<='5')valjVerktyg(VERKTYG[k-1][0]);
+  if((k==='delete'||k==='backspace')&&valda.size){ e.preventDefault(); taBortValda(); }
+  else if(k==='r')snurra(); else if(k==='escape')valjVerktyg('bygg'); else if(k>='1'&&k<='6')valjVerktyg(VERKTYG[k-1][0]);
   else if(k.startsWith('arrow')&&!e.target.closest('.lada')){ e.preventDefault(); kam.a+=k==='arrowleft'?-.12:k==='arrowright'?.12:0; kam.b+=k==='arrowup'?-.1:k==='arrowdown'?.1:0; stallKamera(); }
 });
 
@@ -403,8 +429,8 @@ function valjBit(id,visa){ vald=id; if(visa&&kat!==BIT[id].kat){ kat=BIT[id].kat
 function valjFarg(i){ farg=i; markera(); minibilder(); vridSmuts=true; }
 for(const [k,i,n] of KATEGORIER){ const b=document.createElement('button'); b.className='kn'; b.dataset.k=k; b.textContent=i+' '+n; b.onclick=()=>{ kat=k; fyllBitar(); }; $('kat').append(b); }
 FARGER.forEach((f,i)=>{ const b=document.createElement('button'); b.className='f '+f.typ; b.style.backgroundColor=f.hex; b.title=f.namn; b.setAttribute('aria-label',f.namn); b.onclick=()=>valjFarg(i); $('farger').append(b); });
-for(const [v,i,n] of VERKTYG){ const b=document.createElement('button'); b.className='kn'; b.dataset.v=v; b.innerHTML=i+'<small>'+n+'</small>'; b.onclick=()=>{ valjVerktyg(v); if(v!=='bygg')tips({flytta:'Tryck på biten du vill flytta.',mala:'Välj färg och tryck på en bit.',hamta:'Tryck på en bit för att få en likadan.',sudda:'Tryck på biten du vill ta bort.'}[v]); }; $('verktyg').append(b); }
-$('vrid').onclick=snurra; $('centrera').onclick=centrera; $('angra').onclick=angra; $('gorom').onclick=gorOm;
+for(const [v,i,n] of VERKTYG){ const b=document.createElement('button'); b.className='kn'; b.dataset.v=v; b.innerHTML=i+'<small>'+n+'</small>'; b.onclick=()=>{ valjVerktyg(v); if(v!=='bygg')tips({flytta:'Tryck på biten du vill flytta.',mala:'Välj färg och tryck på en bit.',hamta:'Tryck på en bit för att få en likadan.',sudda:'Tryck på biten du vill ta bort.',markera:'Dra en ruta runt bitarna eller tryck på dem. Vrid med två fingrar för att snurra bygget.'}[v]); }; $('verktyg').append(b); }
+$('vrid').onclick=snurra; $('uBort').onclick=taBortValda; $('uMala').onclick=malaValda; $('uAllt').onclick=()=>markeraBitar([...bitar]); $('uInget').onclick=()=>markeraBitar([]); $('uOm').onclick=$('borjaom').onclick=borjaOm; $('centrera').onclick=centrera; $('angra').onclick=angra; $('gorom').onclick=gorOm;
 
 /* ================= spara, öppna och dela ================= */
 let svara=()=>{};
@@ -477,7 +503,7 @@ storleksandring(); byggPlatta(); valjVerktyg('bygg'); fyllBitar(); valjFarg(0); 
 { const s=las(NU,null), d=s&&avkoda(s.kod); if(d)ladda(d,{id:s.id||null,namn:String(s.namn||'Nytt bygge')},s.andrat); }
 franLank().then(l=>{ if(!l&&!bitar.size)tips('Välj en bit och tryck där den ska sitta. Dra för att snurra, nyp för att zooma.',9000); });
 loop();
-window.__kloss={bitar,rum,kam,plats,traff,ledig,ladda,koda,avkoda,geo,camera,stallKamera,laggIn,get lage(){ return {verktyg,vald,farg,vrid,lyft,storlek,andrat,nu}; }};
+window.__kloss={valda,bitar,rum,kam,plats,traff,ledig,ladda,koda,avkoda,geo,camera,stallKamera,laggIn,get lage(){ return {verktyg,vald,farg,vrid,lyft,storlek,andrat,nu}; }};
 </script>
 </body>
 </html>

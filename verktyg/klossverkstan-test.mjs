@@ -37,7 +37,7 @@ const krock = await s.evaluate(() => Bitar.EXEMPEL.flatMap(e => { const m = [], 
 kolla(!krock.length, 'exempelbyggena krockar inte ' + krock.join('\n     '));
 await s.evaluate(() => __kloss.ladda({ storlek: 32, underlag: 'gras', bitar: [] }, { id: null, namn: 'Nytt bygge' }));
 kolla(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'ingen rullning i sidled');
-const tackt = await s.evaluate(() => [...document.querySelectorAll('#yta button')].filter(k => { const r = k.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.right > innerWidth || r.x < 0 || r.width < 44 || r.height < 44 || !k.contains(e); }).map(k => k.id || k.dataset.v));
+const tackt = await s.evaluate(() => [...document.querySelectorAll('#yta button')].filter(k => { const r = k.getBoundingClientRect(); if (k.closest('[hidden]')) return false; const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.right > innerWidth || r.x < 0 || r.width < 44 || r.height < 44 || !k.contains(e); }).map(k => k.id || k.dataset.v));
 kolla(!tackt.length, 'alla knappar syns och går att trycka på ' + tackt); await bild('tom');
 
 await tryck(await pa(16, 0, 16)); let p = await alla();
@@ -56,6 +56,20 @@ await pek('touchStart', [q]); await pek('touchMove', [[q[0] + 60, q[1]]]); await
 await pek('touchStart', [q]); await pek('touchStart', [q, [q[0] + 60, q[1]]]); await pek('touchMove', [q, [q[0] + 120, q[1]]]); await pek('touchEnd', []);
 const a1 = await s.evaluate(() => [__kloss.kam.a, __kloss.kam.d]); kolla(a0[0] !== a1[0] && a1[1] < a0[1] * .7 && (await alla()).length === 4, 'dra snurrar, nyp zoomar, inget råkar byggas');
 await bild('byggt');
+
+await s.click('#centrera'); await verktyg('markera'); const fyra = await s.evaluate(() => __kloss.koda());
+const ytan = await s.evaluate(() => { const r = document.getElementById('scen').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }), antal = () => s.evaluate(() => __kloss.valda.size);
+const hornA = [ytan[0] + 6, ytan[1] + 66], hornB = [ytan[0] + ytan[2] - 80, ytan[1] + ytan[3] - 120];
+const c = await pa(16, .6, 16); await pek('touchStart', [[c[0] - 25, c[1] - 25]]); await pek('touchMove', [[c[0], c[1]]]); await pek('touchMove', [[c[0] + 25, c[1] + 25]]);
+kolla(await s.isVisible('#ruta'), 'rutan syns medan man drar'); await pek('touchEnd', []); let n = await antal(); kolla(n > 0 && n < 4 && !(await s.isVisible('#ruta')), 'ruta markerar bara bitarna i den: ' + n);
+await bild('markerat');
+const tacktU = await s.evaluate(() => [...document.querySelectorAll('#yta button')].filter(k => { const r = k.getBoundingClientRect(); if (!r.width || k.disabled) return false; const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); const t = document.getElementById('tips').getBoundingClientRect(); return r.right > innerWidth || r.height < 44 || !k.contains(e) || r.x < t.right && r.right > t.x && r.y < t.bottom && r.bottom > t.y; }).map(k => k.id || k.dataset.v)); kolla(!tacktU.length, 'markeringsknapparna syns ' + tacktU);
+await s.click('#uBort'); kolla((await alla()).length === 4 - n, 'ta bort markerade'); await s.click('#angra'); kolla((await alla()).length === 4, 'ångra tar tillbaka alla');
+await pek('touchStart', [hornA]); await pek('touchMove', [[c[0], c[1]]]); await pek('touchMove', [hornB]); await pek('touchEnd', []); n = await antal(); await s.click('#uAllt'); kolla(n >= 3 && await antal() === 4, 'stor ruta och markera allt');
+q = await pa(16, 1.2, 16); await tryck(q); kolla(await antal() === 3, 'tryck avmarkerar en bit'); await s.click('.f[title="Gul"]'); await s.click('#uMala'); kolla((await alla()).filter(p => p.f === 2).length === 3, 'måla markerade'); await s.click('#angra');
+await s.click('#uOm'); kolla((await alla()).length === 0, 'börja om tömmer plattan'); await s.click('#angra'); kolla((await alla()).length === 4, 'börja om går att ångra');
+await verktyg('bygg'); kolla(await antal() === 0 && await s.isVisible('#vrid'), 'markeringen släpps när man byter verktyg');
+kolla((await s.evaluate(() => __kloss.koda())).length === fyra.length, 'bygget är oförändrat efteråt');
 
 const kod = await s.evaluate(() => __kloss.koda());
 await s.click('#spara'); await s.fill('#fragaI', 'Test & <b>'); await s.click('#fragaK .ja'); kolla(!(await s.evaluate(() => __kloss.lage.andrat)), 'sparat');
