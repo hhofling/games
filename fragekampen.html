@@ -87,13 +87,37 @@ body.tv main,body.tv header{max-width:1240px}
 body.tv h2{font-size:clamp(2rem,4.6vw,4rem)} body.tv .alt{font-size:clamp(1.3rem,2.6vw,2.2rem)}
 body.tv .inb{grid-template-columns:minmax(0,1fr) minmax(150px,320px)}
 @media(max-width:420px){.inb{grid-template-columns:minmax(0,1fr) 118px}.rum{font-size:1.8rem}}
+.bild{border:4px solid #fff;border-radius:22px;overflow:hidden;margin:0 0 16px;box-shadow:0 6px 0 rgba(0,0,0,.28);animation:hopp .6s ease-out}
+.bild svg{display:block;width:100%;height:auto}
+.kort>.bild{margin:-18px -18px 14px;border:0;border-radius:17px 17px 0 0;box-shadow:none;animation:none}
+body.tv .bild svg{max-height:38vh}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+#nr{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;font-size:min(62vw,60vh);font-weight:700;color:var(--accent);line-height:1;opacity:0}
+#nr.pa{animation:nr .95s ease-out}
+@keyframes nr{0%{opacity:0;transform:scale(1.7)}18%{opacity:.62;transform:scale(1)}100%{opacity:0;transform:scale(.7)}}
+.redo{text-align:center;padding-top:9vh}.redo b{display:block;font-size:min(48vw,40vh);line-height:1;color:var(--ett)}
+.redo b.pa{animation:hopp .5s ease-out}
+@keyframes hopp{0%{transform:scale(.3)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes in{from{opacity:0;transform:translateY(26px)}}
+@keyframes res{from{opacity:0;transform:translateY(120px)}}
+@keyframes skak{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.dom.bra{animation:hopp .45s ease-out}.dom.trist{animation:skak .35s}
+.tid.kort-tid b{color:#ff8a78;animation:hopp .5s ease-out infinite alternate}
+.lista.glid li{animation:in .4s ease-out both;animation-delay:var(--d)}
+.pall .p3{animation:res .6s ease-out .4s both}.pall .p2{animation:res .6s ease-out 1.5s both}.pall .p1{animation:res .7s ease-out 2.8s both}
+.sen{animation:in .5s ease-out 3.5s both}
+body{overflow-x:clip}.stilla .bild,.stilla .dom,.stilla .lista li,.stilla .pall *,.stilla .sen{animation:none}
+#ljud{display:none;font-size:1rem}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Frågekampen</h1><span id="nat" role="status"></span></header>
+<header><h1>Frågekampen</h1><span id="nat" role="status"></span><button type="button" class="b liten" id="ljud"></button></header>
 <main id="m" aria-live="polite"></main>
+<div id="nr" aria-hidden="true"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 <script src="fragekampen-quiz.js"></script>
+<script src="fragekampen-bilder.js"></script>
 <script>
 {
 'use strict';
@@ -142,12 +166,68 @@ function kanal(rum,vidMedd,vidOppen){
 let las=null; async function vaken(){ try{ if(!document.hidden&&!las){ las=await navigator.wakeLock.request('screen'); las.onrelease=()=>las=null; } }catch{} }
 document.addEventListener('visibilitychange',vaken); document.addEventListener('click',vaken);
 
+/* ---------- konfetti och fyrverkeri ---------- */
+const lugn=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fx=(()=>{
+  const c=$('#fx'), g=c.getContext('2d'), F=['#ffd34d','#8fd0ff','#ffa98a','#49d687','#ff7a3d','#ffffff','#e39bff']; let bitar=[], gar=false, nu=0, timers=[];
+  const farg=()=>F[Math.random()*F.length|0];
+  function steg(t){ const dt=Math.min(.05,(t-nu)/1000||.016); nu=t; g.clearRect(0,0,c.width,c.height);
+    bitar=bitar.filter(b=>(b.liv-=dt)>0&&b.y<c.height+30);
+    for(const b of bitar){ b.vy+=b.tyngd*dt; b.vx*=1-b.brom*dt; b.vy*=1-b.brom*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; g.globalAlpha=Math.min(1,b.liv*1.6); g.fillStyle=b.f;
+      if(b.konf){ b.v+=b.vv*dt; g.save(); g.translate(b.x,b.y); g.rotate(b.v); g.fillRect(-b.s/2,-b.s*.3*Math.abs(Math.cos(b.v*1.3)),b.s,b.s*.6*Math.abs(Math.cos(b.v*1.3))+1); g.restore(); }
+      else { g.beginPath(); g.arc(b.x,b.y,b.s,0,7); g.fill(); g.globalAlpha*=.35; g.beginPath(); g.arc(b.x-b.vx*.03,b.y-b.vy*.03,b.s*.8,0,7); g.fill(); } }
+    g.globalAlpha=1; if(bitar.length) requestAnimationFrame(steg); else { gar=false; g.clearRect(0,0,c.width,c.height); } }
+  function igang(){ if(gar) return; c.width=innerWidth; c.height=innerHeight; gar=true; nu=performance.now(); requestAnimationFrame(steg); }
+  function konfetti(n=90){ if(lugn||document.hidden) return; igang(); for(let i=0;i<n;i++){ const v=i%2; bitar.push({konf:1,x:v?c.width:0,y:c.height*.75,vx:(v?-1:1)*(150+Math.random()*c.width*1.1),vy:-(350+Math.random()*c.height*1.1),tyngd:900,brom:.9,liv:2.6+Math.random(),f:farg(),s:8+Math.random()*8,v:Math.random()*6,vv:(Math.random()-.5)*14}); } }
+  function small(){ if(lugn||document.hidden) return; igang(); const x=c.width*(.12+Math.random()*.76), y=c.height*(.1+Math.random()*.42), f=farg(), f2=farg(), n=70, k=Math.min(c.width,c.height)*(.55+Math.random()*.35);
+    for(let i=0;i<n;i++){ const v=i/n*6.283, h=k*(i%3?1:.55)*(.85+Math.random()*.3); bitar.push({x,y,vx:Math.cos(v)*h,vy:Math.sin(v)*h,tyngd:130,brom:1.5,liv:1.3+Math.random()*.7,f:i%3?f:f2,s:2+Math.random()*2}); } }
+  function fyrverkeri(vanta,antal,vidSmall){ stopp(); for(let i=0;i<antal;i++) timers.push(setTimeout(()=>{ small(); vidSmall?.(); },vanta+i*480+Math.random()*260)); }
+  function stopp(){ timers.forEach(clearTimeout); timers=[]; }
+  return {konfetti,fyrverkeri,stopp};
+})();
+/* Stor siffra de sista fem sekunderna. Säger till när siffran byts. */
+let nrNu=0; function sistaSek(kvar,vid){ const n=kvar>0&&kvar<=5000?Math.ceil(kvar/1000):0; if(n===nrNu) return; nrNu=n; const e=$('#nr'); e.classList.remove('pa'); if(!n) return; e.textContent=n; void e.offsetWidth; e.classList.add('pa'); vid?.(n); }
+const REDO=3000;
+/* Animera bara när läget är nytt, inte när samma vy ritas om. */
+let lageNu=''; const nyttLage=k=>{ document.body.classList.toggle('stilla',k===lageNu); lageNu=k; };
+const bildHtml=id=>{ const b=window.FRAGEBILDER, x=b&&(Object.hasOwn(b,id)?b[id]:b.standard); return x?`<div class="bild">${x}</div>`:''; };
+const redoHtml=(i,n)=>`<div class="redo"><h2>Fråga ${i+1} av ${n}</h2><p>Gör er redo!</p><b>3</b></div>`;
+function ritaRedo(gatt,vid){ const b=$('.redo b'); if(!b) return; const n=String(Math.max(1,Math.ceil((REDO-gatt)/1000))); if(b.dataset.n===n) return; b.dataset.n=n; b.textContent=n; b.classList.remove('pa'); void b.offsetWidth; b.classList.add('pa'); vid?.(+n); }
+/* ---------- ljud, bara hos quizledaren. Allt spelas direkt av webbläsaren, inga ljudfiler ---------- */
+const ljud=(()=>{
+  let a=null, ut, pa=minne.las('ljud')!==false, brus, nasta=0, steg=0, vad='';
+  function vack(){ if(!pa) return; try{ if(!a){ try{navigator.audioSession.type='playback'}catch{} a=new (window.AudioContext||window.webkitAudioContext)(); const k=a.createDynamicsCompressor(); ut=a.createGain(); ut.gain.value=.55; ut.connect(k); k.connect(a.destination);
+      brus=a.createBuffer(1,a.sampleRate,a.sampleRate); const d=brus.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; } if(a.state!=='running') a.resume().catch(()=>{}); }catch{ a=null; } }
+  const redo=()=>pa&&a&&a.state==='running'&&!document.hidden;
+  function ton(f,nar=0,lang=.2,styrka=.3,typ='triangle',till){ if(!redo()) return; const t=Math.max(a.currentTime,nar>100000?0:a.currentTime+nar), o=a.createOscillator(), g=a.createGain(); o.type=typ; o.frequency.setValueAtTime(f,t); if(till) o.frequency.exponentialRampToValueAtTime(till,t+lang); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(styrka,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+lang); o.connect(g); g.connect(ut); o.start(t); o.stop(t+lang+.03); }
+  function sus(nar,lang,styrka,hz,typ='lowpass'){ if(!redo()) return; const t=a.currentTime+nar, n=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain(); n.buffer=brus; n.loop=true; f.type=typ; f.frequency.value=hz; g.gain.setValueAtTime(styrka,t); g.gain.exponentialRampToValueAtTime(.0001,t+lang); n.connect(f); f.connect(g); g.connect(ut); n.start(t,Math.random()*.5); n.stop(t+lang); }
+  const G=[220,174.61,261.63,196], ACK=[[1,1.2,1.5],[1,1.25,1.5],[1,1.25,1.5],[1,1.25,1.5]], M=[0,2,1,2,0,1,2,1];
+  /* Bakgrundsmusik: anropas ofta och lägger ut tonerna strax i förväg. */
+  function musik(typ,fart=1){ if(!redo()) return; if(typ!==vad){ vad=typ; steg=0; nasta=a.currentTime+.05; } if(nasta<a.currentTime-.2) nasta=a.currentTime+.05;
+    while(nasta<a.currentTime+.25){ const n=nasta-a.currentTime, i=steg%8, k=(steg>>3)%4, grund=G[k], ack=ACK[k], lob=typ==='lobby';
+      ton(grund*ack[M[i]]*(i>3&&!lob?4:2),n,lob?.34:.16,lob?.07:.09,lob?'sine':'square');
+      if(i%4===0) ton(grund/2,n,lob?.6:.28,lob?.12:.26,'triangle');
+      if(!lob){ if(i%4===0) ton(130,n,.13,.4,'sine',45); if(i%2) sus(n,.04,.09,7000,'highpass'); if(i===4) sus(n,.11,.13,1800,'bandpass'); }
+      steg++; nasta+=(lob?.3:.235)/fart; } }
+  const knapp=()=>{ const b=$('#ljud'); b.style.display='block'; b.textContent=pa?'🔊 Ljud på':'🔇 Ljud av'; b.setAttribute('aria-pressed',pa); };
+  $('#ljud').addEventListener('click',()=>{ pa=!pa; minne.spara('ljud',pa); if(pa) vack(); else a?.suspend(); knapp(); });
+  return { knapp, vack, musik, tyst(){vad=''},
+    med(){ ton(523,0,.12,.25); ton(784,.09,.2,.25); }, svar(){ ton(660+Math.random()*220,0,.09,.22,'sine',1100); },
+    redo(n){ ton(n>1?440:587,0,.22,.35,'square'); }, ga(){ [523,659,784,1047].forEach((f,i)=>ton(f,i*.05,.25,.22)); },
+    tick(n){ ton(n%2?880:740,0,.13,.4,'square'); ton(n%2?440:370,.0,.16,.3); if(n===1) ton(988,.5,.13,.35,'square'); },
+    slut(){ ton(196,0,.9,.4,'sawtooth',98); sus(0,.5,.3,900); }, facit(){ [523,659,784,1047].forEach((f,i)=>ton(f,.55+i*.09,.5,.24)); },
+    topp(){ for(let i=0;i<14;i++) sus(i*.055,.07,.06+i*.012,1500,'bandpass'); [392,523,659,784].forEach(f=>ton(f,.85,.8,.2)); },
+    pall(){ for(let i=0;i<46;i++) sus(i*.06,.07,.04+i*.004,1500,'bandpass'); ton(330,.4,.4,.3); ton(392,1.5,.4,.3);
+      [[523,2.8],[523,2.98],[523,3.16],[698,3.34],[880,3.7],[784,4.0],[880,4.2],[1047,4.45]].forEach(([f,t],i)=>{ const l=i===7?1.4:.24; ton(f,t,l,.3,'sawtooth'); ton(f/2,t,l,.25); ton(f*1.25,t,l,.12); }); },
+    small(){ ton(900+Math.random()*500,0,.22,.05,'sine',2200); sus(.02,.7,.4,500); for(let i=0;i<5;i++) sus(.2+Math.random()*.5,.04,.12,5000,'highpass'); } };
+})();
+
 /* ---------- gemensamma bitar ---------- */
 const altHtml=(a,klass,extra,knapp)=>'<ul class="svar">'+a.map((t,j)=>`<li><${knapp?'button type="button" data-act="svara" data-v="'+j+'"':'div'} class="alt a${j} ${klass(j)}"><i>${TECKEN[j]}</i><span>${esc(t)}</span><small>${extra(j)}</small></${knapp?'button':'div'}></li>`).join('')+'</ul>';
 const tidHtml='<div class="tid" aria-hidden="true"><div><span></span></div><b></b></div>';
 function ritaTid(kvar,lim){ const t=$('.tid'); if(!t) return; t.querySelector('span').style.transform=`scaleX(${Math.max(0,Math.min(1,kvar/lim))})`; const s=String(Math.max(0,Math.ceil(kvar/1000))),b=t.querySelector('b'); if(b.textContent!==s) b.textContent=s; t.classList.toggle('kort-tid',kvar<6000); }
-function listaHtml(top,jag){ let ut='<ol class="lista">'; top.forEach(r=>{ const d=r.fr?r.fr-r.pl:0;
-  ut+=`<li class="${r.id===jag?'jag':''}"><span class="pl">${r.pl}</span><span class="nm">${esc(r.n)}<small>${r.ok} rätt på ${sek(r.ms)}${d>0?` <b class="upp">▲ ${d}</b>`:d<0?` <b class="ner">▼ ${-d}</b>`:''}</small></span><span class="po">${r.p}</span></li>`; }); return ut+'</ol>'; }
+function listaHtml(top,jag){ let ut='<ol class="lista glid">'; top.forEach((r,ri)=>{ const d=r.fr?r.fr-r.pl:0;
+  ut+=`<li class="${r.id===jag?'jag':''}" style="--d:${Math.min(1.6,(top.length-1-ri)*.16).toFixed(2)}s"><span class="pl">${r.pl}</span><span class="nm">${esc(r.n)}<small>${r.ok} rätt på ${sek(r.ms)}${d>0?` <b class="upp">▲ ${d}</b>`:d<0?` <b class="ner">▼ ${-d}</b>`:''}</small></span><span class="po">${r.p}</span></li>`; }); return ut+'</ol>'; }
 function pallHtml(top){ const p=(r,k)=>r?`<span class="p${k}"><strong>${esc(r.n)}</strong><div>${r.pl}</div></span>`:'<span></span>'; return '<div class="pall">'+p(top[1],2)+p(top[0],1)+p(top[2],3)+'</div>'; }
 const lankTill=(rum,tv)=>location.origin+location.pathname.replace(/index\.html$/,'')+'?id='+encodeURIComponent(idNyckel(rum))+(tv?'&tv=1':'');
 const kortLank=()=>lankTill('').replace(/\?.*/,'').replace(/^https?:\/\//,'').replace(/\/$/,'');
@@ -162,7 +242,7 @@ M.addEventListener('submit',e=>{ e.preventDefault(); handling[e.target.dataset.s
 function deltagare(rum,tv){
   if(tv) document.body.classList.add('tv');
   let id=minne.las('id'); if(!id){ id=nyttId(); minne.spara('id',id); }
-  let namn=tv?'':(minne.las('rum')===rum&&minne.las('namn'))||'', S=null, start=0, nyckel='', mitt=null, vy='', felText='', k;
+  let redoK='', redoT=0, firat='', namn=tv?'':(minne.las('rum')===rum&&minne.las('namn'))||'', S=null, start=0, nyckel='', mitt=null, vy='', felText='', k;
   const hej=()=>{ if(tv) k.sand('hej',{tv:1}); else if(namn) k.sand('hej',{id,n:namn}); };
   k=kanal(rum,(ev,d)=>{ if(ev==='lage') ta(d); },hej);
   setInterval(hej,8000);
@@ -174,6 +254,8 @@ function deltagare(rum,tv){
     if(!tv&&namn&&d.nej?.includes(id)){ namn=''; felText='Det namnet är upptaget. Välj ett annat.'; }
     if(!tv&&namn&&d.ut?.includes(id)){ namn=''; id=nyttId(); minne.spara('id',id); felText='Quizledaren tog bort dig. Du kan logga in igen.'; }
     if(d.p==='q'&&d.k!==nyckel){ nyckel=d.k; start=Date.now()-(d.el>1500?d.el:0); const m=minne.las('mitt'); mitt=m&&m.k===d.k&&m.id===id?m:null; }
+    if(d.p==='redo'&&d.k!==redoK){ redoK=d.k; redoT=Date.now()-(d.el||0); }
+    if(d.p!=='q') sistaSek(0);
     rita();
   }
   function rita(){
@@ -186,14 +268,20 @@ function deltagare(rum,tv){
     if(!tv&&!namn){
       M.innerHTML=`<h2>Skriv ditt namn för att vara med</h2><p class="dov">Tävling: <b>${esc(rum)}</b></p><form class="kort" data-sub="in"><label for="fnamn" style="margin-top:0">Ditt namn</label><input id="fnamn" maxlength="16" autocomplete="nickname" required value="${esc(minne.las('namn')||'')}"><p class="felt" role="alert">${esc(felText)}</p><button class="b hu">Logga in</button></form><p class="dov">Svara 1, X eller 2 så snabbt du kan. <a href="#admin" style="color:#fff;display:inline-block;padding:10px 0">Jag är quizledare</a></p>`; return; }
     if(!s){ M.innerHTML=`<h2>${tv?'Storbilden':'Hej '+esc(namn)+'!'}</h2><p class="dom">Tävlingen <b>${esc(rum)}</b> har inte öppnat än. Sidan startar av sig själv när quizledaren är redo.</p><div class="rad">${tv?'':'<button class="b liten" data-act="byt">Byt namn</button>'}<button class="b liten" data-act="bytid">Byt tävlings-id</button></div>`; return; }
+    nyttLage(s.g+s.p+s.k);
     const fraga=`<p class="dov" style="color:#cfe2f1;margin-bottom:6px">Fråga ${s.i+1} av ${s.n}</p><h2>${esc(s.q)}</h2>`;
-    if(s.p==='lobby') M.innerHTML=`<h2>${esc(s.tt)}</h2>${tv?`<div class="kort inb"><div><h3>Var med: skanna koden</h3><p>eller gå till <span class="lank">${esc(kortLank())}</span> och skriv tävlings-id</p><p class="rum">${esc(s.id||rum)}</p></div><div class="qr"></div></div>`:`<p class="dom bra">Du är med, ${esc(namn)}! Vänta på första frågan.</p>`}<h3>${s.vilka.length} med i tävlingen</h3><ul class="namn">${s.vilka.map(v=>`<li>${esc(v[1])}</li>`).join('')}</ul>${tv?'':`<p class="dov">Svara 1, X eller 2. Rätt svar ger 500 poäng plus upp till 500 till ju snabbare du är.</p><button class="b liten" data-act="byt">Byt namn</button>`}`;
+    if(s.p==='lobby') M.innerHTML=`${bildHtml(s.bild)}<h2>${esc(s.tt)}</h2>${tv?`<div class="kort inb"><div><h3>Var med: skanna koden</h3><p>eller gå till <span class="lank">${esc(kortLank())}</span> och skriv tävlings-id</p><p class="rum">${esc(s.id||rum)}</p></div><div class="qr"></div></div>`:`<p class="dom bra">Du är med, ${esc(namn)}! Vänta på första frågan.</p>`}<h3>${s.vilka.length} med i tävlingen</h3><ul class="namn">${s.vilka.map(v=>`<li>${esc(v[1])}</li>`).join('')}</ul>${tv?'':`<p class="dov">Svara 1, X eller 2. Rätt svar ger 500 poäng plus upp till 500 till ju snabbare du är.</p><button class="b liten" data-act="byt">Byt namn</button>`}`;
+    if(s.p==='redo'){ M.innerHTML=redoHtml(s.i,s.n); ritaRedo(Date.now()-redoT); }
     if(s.p==='q'){ const v=mitt?.k===s.k?mitt.v:-1;
       M.innerHTML=fraga+tidHtml+altHtml(s.a,j=>v<0?(ute&&!tv?'dampad':''):j===v?'vald':'dampad',j=>j===v?'Ditt svar':'',!tv&&v<0&&!ute)+(tv?`<p class="dom" id="antal">${s.klar.length} av ${s.vilka.length} har svarat</p>`:v>=0?`<p class="dom">Svaret är inskickat efter ${sek(mitt.ms)}.</p>`:ute?'<p class="dom">Tiden är ute.</p>':''); }
     if(s.p==='facit'){ const r=s.res?.[id], v=r?r[0]:-1;
-      M.innerHTML=fraga+(tv?'':r&&r[2]?`<p class="dom bra">Rätt! +${r[2]} poäng</p>`:`<p class="dom trist">${v>=0?'Tyvärr fel den här gången.':'Du hann inte svara.'}</p>`)+altHtml(s.a,j=>j===s.r?'ratt':j===v?'miss':'dampad',j=>`${s.ant[j]} svar`); }
+      M.innerHTML=fraga+(tv?'':r&&r[2]?`<p class="dom bra">${['Rätt!','Snyggt!','Strålande!','Klockrent!','Bra jobbat!'][s.i%5]} +${r[2]} poäng${r[3]>1?`<br>🔥 ${r[3]} rätt i rad`:''}</p>`:`<p class="dom trist">${v>=0?'Tyvärr fel den här gången.':'Du hann inte svara.'}</p>`)+altHtml(s.a,j=>j===s.r?'ratt':j===v?'miss':'dampad',j=>`${s.ant[j]} svar`); }
     if(s.p==='topp') M.innerHTML=`<h2>Ställningen efter fråga ${s.i+1}</h2>`+listaHtml(s.top,id);
-    if(s.p==='slut') M.innerHTML=`<h2>${s.top.length?esc(s.top.filter(r=>r.pl===1).map(r=>r.n).join(' och '))+' vinner!':'Tävlingen är slut'}</h2>`+pallHtml(s.top)+listaHtml(s.top,id);
+    if(s.p==='slut') M.innerHTML=`<h2 class="sen">${s.top.length?esc(s.top.filter(r=>r.pl===1).map(r=>r.n).join(' och '))+' vinner!':'Tävlingen är slut'}</h2>`+pallHtml(s.top)+'<div class="sen">'+listaHtml(s.top,id)+'</div>';
+    const fk=s.g+s.p+s.k; if(fk!==firat){ firat=fk; fx.stopp(); const ratt=s.p==='facit'&&s.res?.[id]?.[2];
+      if(ratt){ fx.konfetti(70+20*Math.min(5,s.res[id][3]||1)); try{navigator.vibrate?.([60,50,60])}catch{} } else if(s.p==='facit'&&!tv){ try{navigator.vibrate?.(250)}catch{} }
+      if(s.p==='topp'&&(tv||s.top[0]?.id===id)) fx.konfetti(110);
+      if(s.p==='slut'){ setTimeout(()=>fx.konfetti(160),2900); fx.fyrverkeri(3000,tv?26:16); } }
     if(tv&&s.p==='lobby') qr($('.qr'),lankTill(rum));
     scrollTo(0,0);
   }
@@ -201,7 +289,7 @@ function deltagare(rum,tv){
     bytid(){ location.href=location.pathname+(tv?'?tv=1':''); },
     byt(){ namn=''; felText=''; rita(); $('#fnamn').focus(); },
     svara(b){ if(!S||S.p!=='q'||mitt?.k===S.k||kvar()<=0) return; mitt={id,n:namn,k:S.k,v:+b.dataset.v,ms:Math.max(0,Date.now()-start)}; minne.spara('mitt',mitt); k.sand('svar',mitt); rita(); } };
-  setInterval(()=>{ if(S?.p==='q'){ ritaTid(kvar(),S.lim); if(kvar()<=0) rita(); } },100);
+  setInterval(()=>{ if(S?.p==='redo') ritaRedo(Date.now()-redoT); if(S?.p==='q'){ ritaTid(kvar(),S.lim); if(namn||tv) sistaSek(mitt?.k===S.k?0:kvar()); if(kvar()<=0) rita(); } },100);
   rita();
 }
 
@@ -222,7 +310,7 @@ function admin(){
     catch(e){ console.error(e); M.innerHTML='<h2>Quizlistan kunde inte öppnas</h2><p>Ladda om sidan och försök igen.</p>'; } }
   /* --- välj quiz --- */
   function meny(){
-    M.innerHTML=`<section class="kort"><label for="tid" style="margin-top:0">Hitta på ett tävlings-id</label><input id="tid" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="till exempel mormor" value="${esc(minne.las('tid')||'')}"><p class="felt" role="alert"></p><p class="dov" style="margin:0">Deltagarna skriver samma id för att komma till din tävling.</p></section><h2>Välj quiz</h2>`+quiz.map((q,i)=>`<section class="kort"><h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
+    M.innerHTML=`<section class="kort"><label for="tid" style="margin-top:0">Hitta på ett tävlings-id</label><input id="tid" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="till exempel mormor" value="${esc(minne.las('tid')||'')}"><p class="felt" role="alert"></p><p class="dov" style="margin:0">Deltagarna skriver samma id för att komma till din tävling.</p></section><h2>Välj quiz</h2>`+quiz.map((q,i)=>`<section class="kort">${bildHtml(q.id)}<h3>${esc(q.titel)}</h3><p class="dov">${q.fragor.length} frågor</p><label for="t${i}">Tid per fråga</label><select id="t${i}">${[15,20,30,45,60].map(s=>`<option value="${s}"${s===30?' selected':''}>${s} sekunder</option>`).join('')}</select><div style="height:14px"></div><button class="b hu" data-act="starta" data-i="${i}">Öppna tävlingen</button><div style="height:12px"></div><button class="b liten" data-act="andra" data-i="${i}">Ändra frågor</button></section>`).join('')+'<button class="b" data-act="nytt" style="width:100%">Nytt quiz</button>';
     handling={ starta(b){ const q=quiz[b.dataset.i], tid=$('#tid').value.replace(/\s+/g,' ').trim(); if(idNyckel(tid).length<2){ $('.felt').textContent='Skriv ett id med minst två bokstäver eller siffror.'; $('#tid').focus(); return; } minne.spara('tid',tid); krock=0; G={g:nyttId(),rum:idNyckel(tid),namn:tid,quiz:JSON.parse(JSON.stringify(q)),lim:$('#t'+b.dataset.i).value*1000,p:'lobby',i:-1,forsok:0,t0:0,folk:{},ut:[],hist:[],forra:{}}; spara(); oppna(); },
       andra(b){ redigera(JSON.parse(JSON.stringify(quiz[b.dataset.i]))); },
       nytt(){ redigera({id:nyttId(),titel:'',fragor:[{q:'',a:['','',''],r:0}]},true); } };
@@ -242,7 +330,7 @@ function admin(){
   /* --- poäng: räknas alltid om från alla svar --- */
   const poang=(i,s)=>s&&s.v===G.quiz.fragor[i].r?500+Math.round(500*(1-Math.min(s.ms,G.lim)/G.lim)):0;
   function stallning(){
-    const klara=G.p==='q'?G.i:G.i+1;
+    const klara=G.p==='q'||G.p==='redo'?G.i:G.i+1;
     const r=Object.entries(G.folk).map(([id,f])=>{ let p=0,ok=0,ms=0; for(let i=0;i<klara;i++){ const s=G.hist[i]?.[id],x=poang(i,s); if(x){p+=x;ok++;ms+=s.ms} } return {id,n:f.n,p,ok,ms}; });
     r.sort((a,b)=>b.p-a.p||a.ms-b.ms||a.n.localeCompare(b.n,'sv'));
     r.forEach((x,i)=>{ x.pl=i&&r[i-1].p===x.p&&r[i-1].ms===x.ms?r[i-1].pl:i+1; x.fr=G.forra[x.id]; }); return r; }
@@ -251,14 +339,18 @@ function admin(){
   /* --- läget som alla får: facit följer bara med när frågan är stängd --- */
   let nej=[], sSista=0;
   function sand(){
-    const f=G.quiz.fragor[G.i], sv=G.hist[G.i]||{}, d={g:G.g,id:G.namn||G.rum,s:sSista=Math.max(Date.now(),sSista+1),p:G.p,i:G.i,n:G.quiz.fragor.length,k:fnyckel(),tt:G.quiz.titel,lim:G.lim,vilka:Object.entries(G.folk).map(([id,x])=>[id,x.n]),nej,ut:G.ut};
+    const f=G.quiz.fragor[G.i], sv=G.hist[G.i]||{}, d={g:G.g,id:G.namn||G.rum,bild:G.quiz.id,s:sSista=Math.max(Date.now(),sSista+1),p:G.p,i:G.i,n:G.quiz.fragor.length,k:fnyckel(),tt:G.quiz.titel,lim:G.lim,vilka:Object.entries(G.folk).map(([id,x])=>[id,x.n]),nej,ut:G.ut};
+    if(G.p==='redo') d.el=Date.now()-G.t0;
     if(G.p==='q') Object.assign(d,{q:f.q,a:f.a,el:Date.now()-G.t0,klar:Object.keys(sv)});
-    if(G.p==='facit') Object.assign(d,{q:f.q,a:f.a,r:f.r,ant:antal(),res:Object.fromEntries(Object.entries(sv).map(([id,s])=>[id,[s.v,s.ms,poang(G.i,s)]]))});
+    if(G.p==='facit') Object.assign(d,{q:f.q,a:f.a,r:f.r,ant:antal(),res:Object.fromEntries(Object.entries(sv).map(([id,s])=>[id,[s.v,s.ms,poang(G.i,s),svit(id)]]))});
     if(G.p==='topp'||G.p==='slut') d.top=G.top;
     K.sand('lage',d);
   }
+  const svit=id=>{ let n=0; for(let i=G.i;i>=0&&poang(i,G.hist[i]?.[id]);i--) n++; return n; };
   const antal=()=>[0,1,2].map(j=>Object.values(G.hist[G.i]||{}).filter(s=>s.v===j).length);
   const andrat=()=>{ spara(); sand(); rita(); };
+  /* Ljud och effekter när ledaren byter läge. */
+  function effekt(){ fx.stopp(); sistaSek(0); if(G.p!=='lobby') ljud.tyst(); if(G.p==='facit'){ ljud.slut(); ljud.facit(); } if(G.p==='topp'){ ljud.topp(); fx.konfetti(110); } if(G.p==='slut'){ ljud.pall(); setTimeout(()=>fx.konfetti(160),2900); fx.fyrverkeri(3000,20,ljud.small); } }
   function ta(ev,d){
     if(!G||!d) return;
     if(ev==='lage'){ if(d.g!==G.g){ krock=Date.now(); rita(); } return; }
@@ -276,44 +368,49 @@ function admin(){
     if(ev==='svar'&&G.p==='q'&&d.k===fnyckel()&&[0,1,2].includes(d.v)){ const h=G.hist[G.i];
       if(!h[id]){ const gatt=Date.now()-G.t0; // telefonens egen tid gäller, men inte orimligt mycket kortare än ledarens
         h[id]={v:d.v,ms:Math.round(Math.min(G.lim,Math.max(Number(d.ms)||0,gatt-2500,0)))};
-        const kv=Object.keys(G.folk).filter(x=>online(x)&&!h[x]); if(!kv.length) return stang(); }
+        const kv=Object.keys(G.folk).filter(x=>online(x)&&!h[x]); ljud.svar(); if(!kv.length) return stang(); }
       return andrat(); }
-    if(ny||nySett) andrat(); else if(ev==='hej') sand();
+    if(ny&&G.p==='lobby') ljud.med(); if(ny||nySett) andrat(); else if(ev==='hej') sand();
   }
-  function slapp(){ if(G.p==='q'||G.i+1>=G.quiz.fragor.length) return; G.i++; G.p='q'; G.hist[G.i]={}; G.t0=Date.now(); andrat(); scrollTo(0,0); }
-  function stang(){ if(G.p!=='q') return; G.p='facit'; andrat(); }
-  function topp(slut){ G.top=stallning(); G.p=slut?'slut':'topp'; G.forra=Object.fromEntries(G.top.map(r=>[r.id,r.pl])); andrat(); scrollTo(0,0); }
+  function slapp(){ if(G.p==='q'||G.p==='redo'||G.i+1>=G.quiz.fragor.length) return; G.i++; G.p='redo'; effekt(); G.hist[G.i]={}; G.t0=Date.now(); andrat(); scrollTo(0,0); }
+  function stang(){ if(G.p!=='q') return; G.p='facit'; andrat(); effekt(); }
+  function topp(slut){ G.top=stallning(); G.p=slut?'slut':'topp'; G.forra=Object.fromEntries(G.top.map(r=>[r.id,r.pl])); andrat(); effekt(); scrollTo(0,0); }
   function oppna(){
     sett=Object.fromEntries(Object.keys(G.folk).map(id=>[id,Date.now()])); // efter omladdning räknas alla som kvar tills motsatsen visats
     K=kanal(G.rum,ta,()=>sand()); clearInterval(sEl);
-    let n=0; sEl=setInterval(()=>{ if(!G) return; if(G.p==='q'){ const kv=G.lim-(Date.now()-G.t0); ritaTid(kv,G.lim); if(kv<-1500) stang(); } if(++n%40===0) sand(); if(n%100===0) rita(); },100);
+    let n=0; sEl=setInterval(()=>{ if(!G) return; if(G.p==='q'){ const kv=G.lim-(Date.now()-G.t0); ritaTid(kv,G.lim); sistaSek(kv,ljud.tick); if(kv>5000) ljud.musik('fraga',1+.25*(1-kv/G.lim)); if(kv<-1500) stang(); }
+      if(G.p==='redo'){ const gatt=Date.now()-G.t0; ritaRedo(gatt,ljud.redo); if(gatt>=REDO){ G.p='q'; G.t0=Date.now(); andrat(); ljud.ga(); scrollTo(0,0); } }
+      if(G.p==='lobby') ljud.musik('lobby'); if(++n%40===0) sand(); if(n%100===0) rita(); },100);
     handling={ slapp, stang, topp(){topp()}, slut(){topp(true)},
-      om(b){ if(!sakert(b,'Tryck igen: svaren raderas')) return; G.forsok++; G.p='q'; G.hist[G.i]={}; G.t0=Date.now(); andrat(); },
+      om(b){ if(!sakert(b,'Tryck igen: svaren raderas')) return; G.forsok++; G.p='redo'; effekt(); G.hist[G.i]={}; G.t0=Date.now(); andrat(); },
       ut(b){ if(!sakert(b,'Ta bort?')) return; const id=b.dataset.id; G.ut.push(id); delete G.folk[id]; andrat(); },
       kopiera(b){ navigator.clipboard.writeText(lankTill(G.rum)).then(()=>b.textContent='Kopierad',()=>b.textContent='Håll på länken för att kopiera'); },
       dela(){ navigator.share?.({title:'Frågekampen',url:lankTill(G.rum)}).catch(()=>{}); },
-      avsluta(b){ if(!sakert(b,'Tryck igen för att avsluta')) return; K.stang(); clearInterval(sEl); G=null; vyn=''; minne.spara('match',null); $('#nat').textContent=''; meny(); } };
+      avsluta(b){ if(!sakert(b,'Tryck igen för att avsluta')) return; K.stang(); clearInterval(sEl); fx.stopp(); ljud.tyst(); sistaSek(0); G=null; vyn=''; minne.spara('match',null); $('#nat').textContent=''; meny(); } };
     rita();
   }
   function sakert(b,t){ if(b.dataset.saker) return true; const f=b.textContent; b.dataset.saker=1; b.textContent=t; setTimeout(()=>{ if(b.isConnected){delete b.dataset.saker;b.textContent=f} },3500); return false; }
   let vyn='';
   function rita(){
     const N=G.quiz.fragor.length, f=G.quiz.fragor[G.i], nf=G.quiz.fragor[G.i+1], h=G.hist[G.i]||{}, folk=Object.entries(G.folk);
-    const nu=JSON.stringify([G.p,G.i,G.forsok,h,folk,folk.map(x=>online(x[0])),Date.now()-krock<12000]); if(nu===vyn||(vyn&&M.querySelector('[data-saker]')&&G.p===JSON.parse(vyn)[0])) return; vyn=nu;
+    const nu=JSON.stringify([G.p,G.i,G.forsok,h,folk,G.p==='topp'||G.p==='slut'?0:folk.map(x=>online(x[0])),Date.now()-krock<12000]); if(nu===vyn||(vyn&&M.querySelector('[data-saker]')&&G.p===JSON.parse(vyn)[0])) return; vyn=nu;
     const chips=`<ul class="namn">${folk.map(([id,x])=>`<li class="${G.p==='q'&&h[id]?'klar':''} ${online(id)?'':'borta'}">${esc(x.n)}${G.p==='q'?(h[id]?' ✓':''):`<button type="button" data-act="ut" data-id="${id}" aria-label="Ta bort ${esc(x.n)}">✕</button>`}</li>`).join('')||'<li class="borta">Ingen har loggat in än</li>'}</ul>`;
     const nasta=nf?`<section class="kort"><h3>Nästa: fråga ${G.i+2} av ${N}</h3><p>${esc(nf.q)}</p><p class="facit">Rätt svar: ${TECKEN[nf.r]} ${esc(nf.a[nf.r])}</p></section>`:'';
     const steg=Math.max(2,Math.round(N/3)), dags=(G.i+1)%steg===0&&G.i+1<=N-2; // topplista ungefär två gånger under tävlingen
     const sl=(hu)=>`<button class="b ${hu?'hu':''}" data-act="slapp" style="width:100%">Släpp fråga ${G.i+2}</button>`;
     const luft='<div style="height:12px"></div>'; let u='';
-    if(G.p==='lobby') u=`<h2>${esc(G.quiz.titel)}</h2><section class="kort"><div class="inb"><div><h3>Bjud in deltagarna</h3><p style="margin:0">Tävlings-id</p><p class="rum">${esc(G.namn||G.rum)}</p><p class="lank">${esc(kortLank())}</p></div><div class="qr"></div></div><div class="rad">${navigator.share?'<button class="b liten" data-act="dela">Dela länken</button>':''}<button class="b liten" data-act="kopiera">Kopiera länken</button></div></section><h3>${folk.length} inloggade</h3>${chips}${sl(1)}${luft}${nasta}<p class="dov" style="color:#cfe2f1">Visa på tv eller dator: <span class="lank">${esc(lankTill(G.rum,1))}</span></p>`;
+    if(G.p==='lobby') u=`${bildHtml(G.quiz.id)}<h2>${esc(G.quiz.titel)}</h2><section class="kort"><div class="inb"><div><h3>Bjud in deltagarna</h3><p style="margin:0">Tävlings-id</p><p class="rum">${esc(G.namn||G.rum)}</p><p class="lank">${esc(kortLank())}</p></div><div class="qr"></div></div><div class="rad">${navigator.share?'<button class="b liten" data-act="dela">Dela länken</button>':''}<button class="b liten" data-act="kopiera">Kopiera länken</button></div></section><h3>${folk.length} inloggade</h3>${chips}${sl(1)}${luft}${nasta}<p class="dov" style="color:#cfe2f1">Visa på tv eller dator: <span class="lank">${esc(lankTill(G.rum,1))}</span></p>`;
+    nyttLage(G.g+G.p+fnyckel());
+    if(G.p==='redo') u=redoHtml(G.i,N);
     if(G.p==='q') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${tidHtml}<h3>${Object.keys(h).length} av ${folk.length} har svarat</h3>${chips}<button class="b hu" data-act="stang">Stoppa och visa rätt svar</button>${luft}${altHtml(f.a,j=>j===f.r?'ratt':'',j=>j===f.r?'Rätt svar':'')}`;
     if(G.p==='facit') u=`<p style="color:#cfe2f1;margin-bottom:6px">Fråga ${G.i+1} av ${N}</p><h2>${esc(f.q)}</h2>${altHtml(f.a,j=>j===f.r?'ratt':'dampad',j=>antal()[j]+' svar')}${nf?(dags?`<button class="b hu" data-act="topp">Visa topplistan</button>${luft}${sl()}`:`${sl(1)}${luft}<button class="b" data-act="topp" style="width:100%">Visa topplistan</button>`):'<button class="b hu" data-act="slut">Visa slutresultatet</button>'}${luft}${nasta}<h3>Deltagare</h3>${chips}<button class="b liten" data-act="om">Kör om frågan</button>`;
     if(G.p==='topp') u=`<h2>Ställningen efter fråga ${G.i+1}</h2>${sl(1)}${luft}${listaHtml(G.top)}${nasta}`;
-    if(G.p==='slut') u=`<h2>Slutresultat</h2>${pallHtml(G.top)}${listaHtml(G.top)}`;
+    if(G.p==='slut') u=`<h2>Slutresultat</h2>${pallHtml(G.top)}<div class="sen">${listaHtml(G.top)}</div>`;
     M.innerHTML=(Date.now()-krock<12000?'<p class="dom trist">En annan quizledare använder samma tävlings-id. Avbryt och välj ett annat id.</p>':'')+u+`<p style="margin-top:22px"><button class="b liten rod" data-act="avsluta">${G.p==='slut'?'Klar, till quizlistan':'Avbryt tävlingen'}</button></p>`;
     if(G.p==='lobby') qr($('.qr'),lankTill(G.rum));
     if(G.p==='q') ritaTid(G.lim-(Date.now()-G.t0),G.lim);
   }
+  ljud.knapp(); document.addEventListener('pointerdown',ljud.vack); document.addEventListener('click',ljud.vack);
   start();
 }
 
